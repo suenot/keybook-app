@@ -1,4 +1,4 @@
-use keybook_core::{lastpass, Entry, Vault};
+use keybook_core::{auth, export, import, Entry, Vault};
 use keybook_core::totp;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -11,14 +11,6 @@ fn err<E: std::fmt::Display>(e: E) -> String {
 struct Status {
     initialized: bool,
     version: &'static str,
-}
-
-#[derive(Serialize)]
-struct ImportReport {
-    rows: usize,
-    imported: usize,
-    duplicates: usize,
-    skipped_empty: usize,
 }
 
 #[derive(Deserialize)]
@@ -35,17 +27,6 @@ struct OtpCode {
     remaining: u64,
 }
 
-#[derive(Serialize)]
-struct AuthReport {
-    lines: usize,
-    parsed: usize,
-    invalid: usize,
-    duplicates: usize,
-    merged: usize,
-    added: usize,
-    already_present: usize,
-}
-
 /// Current one-time codes. An entry whose secret does not parse comes back with an empty code.
 #[tauri::command]
 fn totp_codes(items: Vec<OtpItem>) -> Vec<OtpCode> {
@@ -56,13 +37,6 @@ fn totp_codes(items: Vec<OtpItem>) -> Vec<OtpCode> {
             Err(_) => OtpCode { id: i.id, code: String::new(), period: 30, remaining: 30 },
         })
         .collect()
-}
-
-/// Reads the Authenticator export locally in Rust; only counters go back to the UI.
-#[tauri::command]
-fn import_authenticator(path: String) -> Result<AuthReport, String> {
-    let (p, m) = Vault::open_default().import_authenticator(&PathBuf::from(path)).map_err(err)?;
-    Ok(AuthReport { lines: p.lines, parsed: p.parsed, invalid: p.invalid, duplicates: p.duplicates, merged: m.merged, added: m.added, already_present: m.already_present })
 }
 
 #[tauri::command]
@@ -96,19 +70,29 @@ fn delete_entry(id: String) -> Result<(), String> {
     Vault::open_default().delete(&id).map_err(err)
 }
 
-/// Reads the CSV locally in Rust; only counters go back to the UI.
+/// Reads the file locally in Rust (the type is detected from its content); only counters go back to the UI.
 #[tauri::command]
-fn import_lastpass(path: String) -> Result<ImportReport, String> {
-    let (entries, s) = lastpass::parse(&PathBuf::from(path)).map_err(err)?;
-    Vault::open_default().put_many(&entries).map_err(err)?;
-    Ok(ImportReport { rows: s.rows, imported: s.imported, duplicates: s.duplicates, skipped_empty: s.skipped_empty })
+fn import_file(path: String) -> Result<import::Report, String> {
+    import::import_file(&Vault::open_default(), &PathBuf::from(path)).map_err(err)
+}
+
+/// Plain-text export. The fingerprint is confirmed first; async so the window stays alive while the prompt is up.
+#[tauri::command]
+async fn export_vault(format: String, path: String) -> Result<usize, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        auth::confirm_fingerprint("export your passwords as a plain-text file").map_err(err)?;
+        let v = Vault::open_default();
+        export::write_file(&v.list().map_err(err)?, &format, &PathBuf::from(path)).map_err(err)
+    })
+    .await
+    .map_err(err)?
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![vault_status, vault_init, recovery_key, list_entries, save_entry, delete_entry, import_lastpass, totp_codes, import_authenticator])
+        .invoke_handler(tauri::generate_handler![vault_status, vault_init, recovery_key, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes])
         .run(tauri::generate_context!())
         .expect("error while running KeyBook");
 }

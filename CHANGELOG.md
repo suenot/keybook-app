@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
+### Changed
+- The two import buttons became "Import…" and "Export…". Import asks where from (browsers, password managers, 2FA apps) and shows how to export there. Export asks for a format, then Touch ID, then where to save.
+
+### Removed
+- Separate LastPass and 2FA import buttons (covered by Import…).
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { open } from '@tauri-apps/plugin-dialog';
+import { open, save } from '@tauri-apps/plugin-dialog';
 
 export type Kind = 'login' | 'note';
 export interface Entry {
@@ -17,9 +17,8 @@ export interface Entry {
   updated_us: number;
 }
 export interface OtpCode { id: string; code: string; period: number; remaining: number }
-export interface AuthReport { lines: number; parsed: number; invalid: number; duplicates: number; merged: number; added: number; already_present: number }
 export interface Status { initialized: boolean; version: string }
-export interface ImportReport { rows: number; imported: number; duplicates: number; skipped_empty: number }
+export interface ImportReport { source: string; rows: number; imported: number; merged_2fa: number; duplicates: number; already_in_vault: number; skipped: number }
 
 export const api = {
   status: () => invoke<Status>('vault_status'),
@@ -28,15 +27,15 @@ export const api = {
   list: () => invoke<Entry[]>('list_entries'),
   save: (entry: Entry) => invoke<Entry>('save_entry', { entry }),
   remove: (id: string) => invoke<void>('delete_entry', { id }),
-  importLastpass: (path: string) => invoke<ImportReport>('import_lastpass', { path }),
+  importFile: (path: string) => invoke<ImportReport>('import_file', { path }),
+  exportVault: (format: string, path: string) => invoke<number>('export_vault', { format, path }),
   totpCodes: (items: { id: string; totp: string }[]) => invoke<OtpCode[]>('totp_codes', { items }),
-  importAuthenticator: (path: string) => invoke<AuthReport>('import_authenticator', { path }),
-  pickTxt: async () => {
-    const p = await open({ multiple: false, filters: [{ name: 'Authenticator export', extensions: ['txt'] }] });
+  pickFile: async () => {
+    const p = await open({ multiple: false, filters: [{ name: 'Password export', extensions: ['csv', 'json', 'txt'] }] });
     return typeof p === 'string' ? p : null;
   },
-  pickCsv: async () => {
-    const p = await open({ multiple: false, filters: [{ name: 'LastPass export', extensions: ['csv'] }] });
+  pickSave: async (name: string) => {
+    const p = await save({ defaultPath: name });
     return typeof p === 'string' ? p : null;
   },
 };

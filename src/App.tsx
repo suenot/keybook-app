@@ -1,5 +1,6 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { api, blankEntry, type Entry } from './api';
+import { Transfer, type Format, type Source } from './Transfer';
 
 type Filter = { t: 'all' } | { t: 'otp' } | { t: 'fav' } | { t: 'login' } | { t: 'note' } | { t: 'folder'; v: string };
 
@@ -20,6 +21,7 @@ export default function App() {
   const [draft, setDraft] = createSignal<Entry | null>(null);
   const [toast, setToast] = createSignal('');
   const [busy, setBusy] = createSignal(false);
+  const [transfer, setTransfer] = createSignal<'import' | 'export' | null>(null);
   const [codes, setCodes] = createSignal<Record<string, LiveCode>>({});
   const [now, setNow] = createSignal(Date.now());
   let toastTimer: number | undefined;
@@ -127,14 +129,35 @@ export default function App() {
     setBusy(false);
   };
 
-  const importCsv = async () => {
-    const path = await api.pickCsv();
+  const doImport = async (_s: Source) => {
+    const path = await api.pickFile();
     if (!path) return;
     setBusy(true);
     try {
-      const r = await api.importLastpass(path);
+      const r = await api.importFile(path);
       await reload();
-      say('Imported ' + r.imported + ' of ' + r.rows + ' rows (' + r.duplicates + ' duplicates skipped)');
+      setTransfer(null);
+      const parts = [r.imported + ' added'];
+      if (r.merged_2fa) parts.push(r.merged_2fa + ' 2FA attached to logins');
+      if (r.already_in_vault) parts.push(r.already_in_vault + ' already there');
+      if (r.duplicates) parts.push(r.duplicates + ' duplicates in the file');
+      if (r.skipped) parts.push(r.skipped + ' skipped');
+      say(r.source + ': ' + parts.join(', '));
+    } catch (e) {
+      say(String(e));
+    }
+    setBusy(false);
+  };
+
+  const doExport = async (f: Format) => {
+    const path = await api.pickSave(f.file);
+    if (!path) return;
+    setBusy(true);
+    say('Confirm with Touch ID…');
+    try {
+      const n = await api.exportVault(f.id, path);
+      setTransfer(null);
+      say('Exported ' + n + ' items. The file is plain text: delete it when done.');
     } catch (e) {
       say(String(e));
     }
@@ -168,20 +191,6 @@ export default function App() {
     }
   };
 
-  const importAuth = async () => {
-    const path = await api.pickTxt();
-    if (!path) return;
-    setBusy(true);
-    try {
-      const r = await api.importAuthenticator(path);
-      await reload();
-      say('2FA: ' + r.merged + ' attached to logins, ' + r.added + ' added, ' + r.already_present + ' already there' + (r.invalid ? ', ' + r.invalid + ' unreadable lines' : ''));
-    } catch (e) {
-      say(String(e));
-    }
-    setBusy(false);
-  };
-
   const toggleFav = async (e: Entry) => {
     await api.save({ ...e, favorite: !e.favorite });
     await reload();
@@ -210,8 +219,8 @@ export default function App() {
               </Show>
             </nav>
             <div class="side-foot">
-              <button class="ghost" disabled={busy()} onClick={importCsv}>Import LastPass CSV…</button>
-              <button class="ghost" disabled={busy()} onClick={importAuth}>Import 2FA codes…</button>
+              <button class="ghost" disabled={busy()} onClick={() => setTransfer('import')}>Import…</button>
+              <button class="ghost" disabled={busy()} onClick={() => setTransfer('export')}>Export…</button>
               <div class="ver">v{version()} · fnox + age</div>
             </div>
           </aside>
@@ -253,6 +262,9 @@ export default function App() {
             </Show>
           </main>
         </div>
+      </Show>
+      <Show when={transfer()}>
+        {(m) => <Transfer mode={m()} busy={busy()} onImport={doImport} onExport={doExport} onClose={() => setTransfer(null)} />}
       </Show>
       <Show when={toast()}><div class="toast">{toast()}</div></Show>
     </Show>
