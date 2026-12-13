@@ -79,3 +79,10 @@ button.danger:hover{border-color:var(--danger);color:var(--danger)}
 .rk{width:100%;margin:0;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-ctl);font:11px/1.5 var(--font-mono);white-space:pre-wrap;word-break:break-all;user-select:text;-webkit-user-select:text;text-align:left}
 .chk{display:flex;gap:8px;align-items:center;color:var(--muted)}
 .wacts{display:flex;gap:8px}
+.rc{font:500 13px var(--font-mono);letter-spacing:.04em;color:var(--accent)}
+.rc.low,.otp-code.low{color:var(--danger)}
+.otp{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 12px}
+.otp-code{font:600 30px/1.1 var(--font-mono);letter-spacing:.06em;user-select:text;-webkit-user-select:text}
+.otp-left{color:var(--muted);font:12px var(--font-num)}
+.otp-bar{grid-column:1/-1;height:3px;border-radius:3px;background:var(--line);overflow:hidden}
+.otp-bar i{display:block;height:100%;background:var(--accent);transition:width 1s linear}

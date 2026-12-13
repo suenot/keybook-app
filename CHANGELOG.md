@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
+### Added
+- Two-factor codes: live code with a countdown on every entry that has a one-time secret, a "Two-factor codes" view listing all codes at once, copy a code with one click.
+- "Import 2FA codes…" for an Authenticator text export (read in Rust, the UI only gets counters).
+
 ## [0.1.1] - 2026-12-14
 
 ### Added

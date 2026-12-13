@@ -1,9 +1,12 @@
-import { For, Show, createMemo, createSignal, onMount } from 'solid-js';
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { api, blankEntry, type Entry } from './api';
 
-type Filter = { t: 'all' } | { t: 'fav' } | { t: 'login' } | { t: 'note' } | { t: 'folder'; v: string };
+type Filter = { t: 'all' } | { t: 'otp' } | { t: 'fav' } | { t: 'login' } | { t: 'note' } | { t: 'folder'; v: string };
 
 const CLEAR_MS = 30_000;
+
+interface LiveCode { code: string; period: number; exp: number }
+const fmtCode = (c: string) => (c.length === 6 ? c.slice(0, 3) + ' ' + c.slice(3) : c.length === 8 ? c.slice(0, 4) + ' ' + c.slice(4) : c);
 
 export default function App() {
   const [ready, setReady] = createSignal(false);
@@ -17,6 +20,8 @@ export default function App() {
   const [draft, setDraft] = createSignal<Entry | null>(null);
   const [toast, setToast] = createSignal('');
   const [busy, setBusy] = createSignal(false);
+  const [codes, setCodes] = createSignal<Record<string, LiveCode>>({});
+  const [now, setNow] = createSignal(Date.now());
   let toastTimer: number | undefined;
 
   const say = (m: string) => {
@@ -47,6 +52,7 @@ export default function App() {
   const counts = createMemo(() => ({
     all: entries().length,
     fav: entries().filter((e) => e.favorite).length,
+    otp: entries().filter((e) => e.totp.trim() !== '').length,
     login: entries().filter((e) => e.kind === 'login').length,
     note: entries().filter((e) => e.kind === 'note').length,
   }));
@@ -56,6 +62,7 @@ export default function App() {
     const q = query().trim().toLowerCase();
     return entries().filter((e) => {
       if (f.t === 'fav' && !e.favorite) return false;
+      if (f.t === 'otp' && !e.totp.trim()) return false;
       if (f.t === 'login' && e.kind !== 'login') return false;
       if (f.t === 'note' && e.kind !== 'note') return false;
       if (f.t === 'folder' && e.folder !== f.v) return false;
@@ -65,6 +72,36 @@ export default function App() {
   });
 
   const selected = createMemo(() => entries().find((e) => e.id === selId()) ?? null);
+
+  // entries whose live code is on screen right now: the whole 2FA view, or the open item
+  const needed = createMemo(() => {
+    if (filter().t === 'otp') return visible().filter((e) => e.totp.trim()).slice(0, 300);
+    const s = selected();
+    return s && s.totp.trim() ? [s] : [];
+  });
+  const loadCodes = async (list: Entry[]) => {
+    if (!list.length) return;
+    const res = await api.totpCodes(list.map((e) => ({ id: e.id, totp: e.totp })));
+    const t = Date.now();
+    setCodes((prev) => {
+      const next = { ...prev };
+      for (const r of res) next[r.id] = { code: r.code, period: r.period, exp: t + r.remaining * 1000 };
+      return next;
+    });
+  };
+  createEffect(() => { void loadCodes(needed()); });
+  const timer = window.setInterval(() => {
+    const t = Date.now();
+    setNow(t);
+    const c = codes();
+    if (needed().some((e) => !c[e.id] || c[e.id].exp <= t)) void loadCodes(needed());
+  }, 1000);
+  onCleanup(() => clearInterval(timer));
+  const liveFor = (e: Entry) => {
+    const c = codes()[e.id];
+    if (!c || !c.code) return null;
+    return { code: c.code, period: c.period, remaining: Math.max(0, Math.ceil((c.exp - now()) / 1000)) };
+  };
 
   const copy = async (value: string, what: string) => {
     if (!value) return;
@@ -131,6 +168,20 @@ export default function App() {
     }
   };
 
+  const importAuth = async () => {
+    const path = await api.pickTxt();
+    if (!path) return;
+    setBusy(true);
+    try {
+      const r = await api.importAuthenticator(path);
+      await reload();
+      say('2FA: ' + r.merged + ' attached to logins, ' + r.added + ' added, ' + r.already_present + ' already there' + (r.invalid ? ', ' + r.invalid + ' unreadable lines' : ''));
+    } catch (e) {
+      say(String(e));
+    }
+    setBusy(false);
+  };
+
   const toggleFav = async (e: Entry) => {
     await api.save({ ...e, favorite: !e.favorite });
     await reload();
@@ -146,6 +197,7 @@ export default function App() {
             <nav>
               <NavItem label="All items" n={counts().all} active={filter().t === 'all'} on={() => setFilter({ t: 'all' })} />
               <NavItem label="Favorites" n={counts().fav} active={filter().t === 'fav'} on={() => setFilter({ t: 'fav' })} />
+              <NavItem label="Two-factor codes" n={counts().otp} active={filter().t === 'otp'} on={() => setFilter({ t: 'otp' })} />
               <NavItem label="Logins" n={counts().login} active={filter().t === 'login'} on={() => setFilter({ t: 'login' })} />
               <NavItem label="Secure notes" n={counts().note} active={filter().t === 'note'} on={() => setFilter({ t: 'note' })} />
               <Show when={folders().length}>
@@ -159,6 +211,7 @@ export default function App() {
             </nav>
             <div class="side-foot">
               <button class="ghost" disabled={busy()} onClick={importCsv}>Import LastPass CSV…</button>
+              <button class="ghost" disabled={busy()} onClick={importAuth}>Import 2FA codes…</button>
               <div class="ver">v{version()} · fnox + age</div>
             </div>
           </aside>
@@ -178,7 +231,10 @@ export default function App() {
                       <span class="rn">{e.name || '(no name)'}</span>
                       <span class="rs">{e.kind === 'note' ? 'Secure note' : e.username || e.url}</span>
                     </span>
-                    <Show when={e.favorite}><span class="star">★</span></Show>
+                    <Show when={filter().t === 'otp' && liveFor(e)}>
+                      {(l) => <span class="rc" classList={{ low: l().remaining <= 5 }}>{fmtCode(l().code)}</span>}
+                    </Show>
+                    <Show when={e.favorite && filter().t !== 'otp'}><span class="star">★</span></Show>
                   </button>
                 )}
               </For>
@@ -190,7 +246,7 @@ export default function App() {
             <div class="drag" data-tauri-drag-region />
             <Show when={draft()} fallback={
               <Show when={selected()} fallback={<div class="empty big">Select an item</div>}>
-                {(e) => <Detail e={e()} onCopy={copy} onEdit={() => setDraft({ ...e() })} onDelete={() => remove(e())} onFav={() => toggleFav(e())} />}
+                {(e) => <Detail e={e()} live={liveFor(e())} onCopy={copy} onEdit={() => setDraft({ ...e() })} onDelete={() => remove(e())} onFav={() => toggleFav(e())} />}
               </Show>
             }>
               {(d) => <Editor d={d()} set={setDraft} busy={busy()} onSave={save} onCancel={() => setDraft(null)} />}
@@ -212,7 +268,7 @@ function NavItem(p: { label: string; n: number; active: boolean; on: () => void 
   );
 }
 
-function Detail(p: { e: Entry; onCopy: (v: string, what: string) => void; onEdit: () => void; onDelete: () => void; onFav: () => void }) {
+function Detail(p: { e: Entry; live: { code: string; period: number; remaining: number } | null; onCopy: (v: string, what: string) => void; onEdit: () => void; onDelete: () => void; onFav: () => void }) {
   const [show, setShow] = createSignal(false);
   // hide the password again whenever another item is shown
   let last = '';
@@ -239,7 +295,22 @@ function Detail(p: { e: Entry; onCopy: (v: string, what: string) => void; onEdit
         <Field label="Username" value={p.e.username} onCopy={() => p.onCopy(p.e.username, 'Username')} />
         <Field label="Password" value={visible() ? p.e.password : p.e.password ? '••••••••••••' : ''} mono onCopy={() => p.onCopy(p.e.password, 'Password')} extra={<button class="mini" onClick={() => setShow(!show())}>{show() ? 'Hide' : 'Show'}</button>} />
         <Field label="Website" value={p.e.url} />
-        <Show when={p.e.totp}><Field label="One-time secret" value={visible() ? p.e.totp : '••••••••'} mono onCopy={() => p.onCopy(p.e.totp, 'One-time secret')} /></Show>
+        <Show when={p.e.totp}>
+          <div class="f">
+            <div class="fl">One-time code</div>
+            <Show when={p.live} fallback={<div class="val">Cannot read this secret</div>}>
+              {(l) => (
+                <div class="otp">
+                  <span class="otp-code" classList={{ low: l().remaining <= 5 }}>{fmtCode(l().code)}</span>
+                  <span class="otp-left">{l().remaining}s</span>
+                  <button class="mini" onClick={() => p.onCopy(l().code, 'Code')}>Copy</button>
+                  <div class="otp-bar"><i style={{ width: Math.min(100, (l().remaining / l().period) * 100) + '%' }} /></div>
+                </div>
+              )}
+            </Show>
+          </div>
+          <Field label="One-time secret" value={visible() ? p.e.totp : '••••••••'} mono onCopy={() => p.onCopy(p.e.totp, 'One-time secret')} />
+        </Show>
       </Show>
       <Show when={p.e.notes}>
         <div class="f"><div class="fl">Notes</div><pre class="notes">{p.e.notes}</pre></div>
@@ -286,7 +357,7 @@ function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: (
         <label class="in"><span>Username</span><input value={p.d.username} onInput={(e) => up('username', e.currentTarget.value)} autocomplete="off" /></label>
         <label class="in"><span>Password</span><input class="mono" value={p.d.password} onInput={(e) => up('password', e.currentTarget.value)} autocomplete="off" spellcheck={false} /></label>
         <label class="in"><span>Website</span><input value={p.d.url} onInput={(e) => up('url', e.currentTarget.value)} /></label>
-        <label class="in"><span>One-time secret</span><input class="mono" value={p.d.totp} onInput={(e) => up('totp', e.currentTarget.value)} spellcheck={false} /></label>
+        <label class="in"><span>One-time secret or otpauth link</span><input class="mono" value={p.d.totp} onInput={(e) => up('totp', e.currentTarget.value)} spellcheck={false} /></label>
       </Show>
       <label class="in"><span>Notes</span><textarea rows="6" value={p.d.notes} onInput={(e) => up('notes', e.currentTarget.value)} /></label>
     </div>
