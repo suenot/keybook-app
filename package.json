@@ -1,6 +1,6 @@
 {
   "name": "keybook-app",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "KeyBook: macOS password and secrets manager for traders (Tauri + SolidJS, vault on fnox/age).",
@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
     "app:dev": "bun run fetch-fnox && tauri dev",
-    "app:build": "bun run fetch-fnox && tauri build"
+    "install-app": "bash scripts/install.sh",
+    "app:build": "bun run fetch-fnox && tauri build && bun run install-app"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

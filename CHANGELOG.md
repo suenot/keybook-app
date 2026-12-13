@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-14
+
+### Added
+- `bun run app:build` now installs the fresh KeyBook.app into /Applications (quits a running copy first); `bun run install-app` does only the copy.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added

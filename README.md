@@ -7,7 +7,7 @@ KeyBook for macOS: view and manage passwords and secrets. Tauri 2 + SolidJS (Bun
 ```sh
 bun install
 bun run app:dev      # fetches the pinned fnox, syncs the theme, opens the app
-bun run app:build    # release .app in src-tauri/target/release/bundle/macos
+bun run app:build    # release .app, then installed into /Applications
 ```
 
 ## Notes
