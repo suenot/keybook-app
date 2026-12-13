@@ -9,4 +9,7 @@ pkill -x keybook-app >/dev/null 2>&1 || true
 sleep 1
 rm -rf "$DEST"
 ditto "$SRC" "$DEST"
+# keybook CLI and MCP server: stable path for agent configs
+mkdir -p "$HOME/.local/bin"
+ln -sf "$DEST/Contents/MacOS/keybook" "$HOME/.local/bin/keybook"
 echo "installed $DEST ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$DEST/Contents/Info.plist"))"

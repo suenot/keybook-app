@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+### Added
+- The app bundle ships the `keybook` CLI and MCP server; `bun run app:build` links it to `~/.local/bin/keybook`.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added
