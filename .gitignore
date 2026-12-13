@@ -1,0 +1,10 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/binaries/fnox-*
+src-tauri/app-icon.png
+src/generated/theme.css
+.DS_Store
+.env
+*.csv

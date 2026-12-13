@@ -1,0 +1,16 @@
+# Changelog
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-14
+
+### Added
+- macOS app: sidebar with folders, search, item card, create, edit, delete, favorites.
+- Passwords hidden by default; copy clears the clipboard after 30 s.
+- First run creates the vault and shows the recovery key once.
+- LastPass CSV import from the UI.
+- Logo in the profitmaker.cc badge style (black circle, pink and green).
+
+### Known gaps
+- No app lock or Touch ID gate yet.
+- Entries live in the webview memory while the app is open.

@@ -1,0 +1,321 @@
+import { For, Show, createMemo, createSignal, onMount } from 'solid-js';
+import { api, blankEntry, type Entry } from './api';
+
+type Filter = { t: 'all' } | { t: 'fav' } | { t: 'login' } | { t: 'note' } | { t: 'folder'; v: string };
+
+const CLEAR_MS = 30_000;
+
+export default function App() {
+  const [ready, setReady] = createSignal(false);
+  const [initialized, setInitialized] = createSignal(false);
+  const [version, setVersion] = createSignal('');
+  const [recovery, setRecovery] = createSignal<string | null>(null);
+  const [entries, setEntries] = createSignal<Entry[]>([]);
+  const [filter, setFilter] = createSignal<Filter>({ t: 'all' });
+  const [query, setQuery] = createSignal('');
+  const [selId, setSelId] = createSignal<string | null>(null);
+  const [draft, setDraft] = createSignal<Entry | null>(null);
+  const [toast, setToast] = createSignal('');
+  const [busy, setBusy] = createSignal(false);
+  let toastTimer: number | undefined;
+
+  const say = (m: string) => {
+    setToast(m);
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => setToast(''), 3500);
+  };
+
+  const reload = async () => setEntries(await api.list());
+
+  onMount(async () => {
+    try {
+      const s = await api.status();
+      setVersion(s.version);
+      setInitialized(s.initialized);
+      if (s.initialized) await reload();
+    } catch (e) {
+      say(String(e));
+    }
+    setReady(true);
+  });
+
+  const folders = createMemo(() => {
+    const m = new Map<string, number>();
+    for (const e of entries()) if (e.folder) m.set(e.folder, (m.get(e.folder) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  });
+  const counts = createMemo(() => ({
+    all: entries().length,
+    fav: entries().filter((e) => e.favorite).length,
+    login: entries().filter((e) => e.kind === 'login').length,
+    note: entries().filter((e) => e.kind === 'note').length,
+  }));
+
+  const visible = createMemo(() => {
+    const f = filter();
+    const q = query().trim().toLowerCase();
+    return entries().filter((e) => {
+      if (f.t === 'fav' && !e.favorite) return false;
+      if (f.t === 'login' && e.kind !== 'login') return false;
+      if (f.t === 'note' && e.kind !== 'note') return false;
+      if (f.t === 'folder' && e.folder !== f.v) return false;
+      if (!q) return true;
+      return (e.name + ' ' + e.url + ' ' + e.username + ' ' + e.folder).toLowerCase().includes(q);
+    });
+  });
+
+  const selected = createMemo(() => entries().find((e) => e.id === selId()) ?? null);
+
+  const copy = async (value: string, what: string) => {
+    if (!value) return;
+    await navigator.clipboard.writeText(value);
+    say(what + ' copied, clears in 30s');
+    window.setTimeout(async () => {
+      try {
+        if ((await navigator.clipboard.readText()) === value) await navigator.clipboard.writeText('');
+      } catch {
+        /* clipboard read not allowed: leave it */
+      }
+    }, CLEAR_MS);
+  };
+
+  const createVault = async () => {
+    setBusy(true);
+    try {
+      setRecovery(await api.init());
+      setInitialized(true);
+    } catch (e) {
+      say(String(e));
+    }
+    setBusy(false);
+  };
+
+  const importCsv = async () => {
+    const path = await api.pickCsv();
+    if (!path) return;
+    setBusy(true);
+    try {
+      const r = await api.importLastpass(path);
+      await reload();
+      say('Imported ' + r.imported + ' of ' + r.rows + ' rows (' + r.duplicates + ' duplicates skipped)');
+    } catch (e) {
+      say(String(e));
+    }
+    setBusy(false);
+  };
+
+  const save = async () => {
+    const d = draft();
+    if (!d) return;
+    if (!d.name.trim()) return say('Name is required');
+    setBusy(true);
+    try {
+      const saved = await api.save(d);
+      await reload();
+      setSelId(saved.id);
+      setDraft(null);
+    } catch (e) {
+      say(String(e));
+    }
+    setBusy(false);
+  };
+
+  const remove = async (e: Entry) => {
+    if (!confirm('Delete "' + e.name + '"? This cannot be undone.')) return;
+    try {
+      await api.remove(e.id);
+      setSelId(null);
+      await reload();
+    } catch (err) {
+      say(String(err));
+    }
+  };
+
+  const toggleFav = async (e: Entry) => {
+    await api.save({ ...e, favorite: !e.favorite });
+    await reload();
+  };
+
+  return (
+    <Show when={ready()} fallback={<div class="boot" />}>
+      <Show when={initialized() && !recovery()} fallback={<Welcome created={!!recovery()} recovery={recovery()} busy={busy()} onCreate={createVault} onDone={() => { setRecovery(null); reload(); }} onCopy={(v) => copy(v, 'Recovery key')} />}>
+        <div class="app">
+          <aside class="side">
+            <div class="drag" data-tauri-drag-region />
+            <div class="brand"><img src="/logo.svg" alt="" /> <span>KeyBook</span></div>
+            <nav>
+              <NavItem label="All items" n={counts().all} active={filter().t === 'all'} on={() => setFilter({ t: 'all' })} />
+              <NavItem label="Favorites" n={counts().fav} active={filter().t === 'fav'} on={() => setFilter({ t: 'fav' })} />
+              <NavItem label="Logins" n={counts().login} active={filter().t === 'login'} on={() => setFilter({ t: 'login' })} />
+              <NavItem label="Secure notes" n={counts().note} active={filter().t === 'note'} on={() => setFilter({ t: 'note' })} />
+              <Show when={folders().length}>
+                <div class="nav-h">Folders</div>
+                <For each={folders()}>
+                  {([name, n]) => {
+                    return <NavItem label={name} n={n} active={filter().t === 'folder' && (filter() as { v: string }).v === name} on={() => setFilter({ t: 'folder', v: name })} />;
+                  }}
+                </For>
+              </Show>
+            </nav>
+            <div class="side-foot">
+              <button class="ghost" disabled={busy()} onClick={importCsv}>Import LastPass CSV…</button>
+              <div class="ver">v{version()} · fnox + age</div>
+            </div>
+          </aside>
+
+          <section class="list">
+            <div class="drag" data-tauri-drag-region />
+            <div class="list-top">
+              <input class="search" type="search" placeholder="Search name, site, user, folder" value={query()} onInput={(e) => setQuery(e.currentTarget.value)} />
+              <button class="plus" title="New item" onClick={() => { setSelId(null); setDraft(blankEntry()); }}>+</button>
+            </div>
+            <div class="rows">
+              <For each={visible()} fallback={<div class="empty">Nothing here yet</div>}>
+                {(e) => (
+                  <button class="row" classList={{ on: selId() === e.id && !draft() }} onClick={() => { setDraft(null); setSelId(e.id); }}>
+                    <span class="av">{(e.name || '?').trim().charAt(0).toUpperCase()}</span>
+                    <span class="rt">
+                      <span class="rn">{e.name || '(no name)'}</span>
+                      <span class="rs">{e.kind === 'note' ? 'Secure note' : e.username || e.url}</span>
+                    </span>
+                    <Show when={e.favorite}><span class="star">★</span></Show>
+                  </button>
+                )}
+              </For>
+            </div>
+            <div class="list-foot">{visible().length} of {entries().length}</div>
+          </section>
+
+          <main class="detail">
+            <div class="drag" data-tauri-drag-region />
+            <Show when={draft()} fallback={
+              <Show when={selected()} fallback={<div class="empty big">Select an item</div>}>
+                {(e) => <Detail e={e()} onCopy={copy} onEdit={() => setDraft({ ...e() })} onDelete={() => remove(e())} onFav={() => toggleFav(e())} />}
+              </Show>
+            }>
+              {(d) => <Editor d={d()} set={setDraft} busy={busy()} onSave={save} onCancel={() => setDraft(null)} />}
+            </Show>
+          </main>
+        </div>
+      </Show>
+      <Show when={toast()}><div class="toast">{toast()}</div></Show>
+    </Show>
+  );
+}
+
+function NavItem(p: { label: string; n: number; active: boolean; on: () => void }) {
+  return (
+    <button class="nav" classList={{ on: p.active }} onClick={p.on}>
+      <span class="nl">{p.label}</span>
+      <span class="nn">{p.n}</span>
+    </button>
+  );
+}
+
+function Detail(p: { e: Entry; onCopy: (v: string, what: string) => void; onEdit: () => void; onDelete: () => void; onFav: () => void }) {
+  const [show, setShow] = createSignal(false);
+  // hide the password again whenever another item is shown
+  let last = '';
+  const visible = () => {
+    if (last !== p.e.id) { last = p.e.id; setShow(false); }
+    return show();
+  };
+  const updated = () => (p.e.updated_us ? new Date(p.e.updated_us / 1000).toLocaleString() : '');
+  return (
+    <div class="card">
+      <div class="head">
+        <span class="av lg">{(p.e.name || '?').trim().charAt(0).toUpperCase()}</span>
+        <div class="ht">
+          <h1>{p.e.name}</h1>
+          <div class="sub">{p.e.folder || 'No folder'}{p.e.kind === 'note' ? ' · Secure note' : ''}</div>
+        </div>
+        <div class="acts">
+          <button class="ghost" onClick={p.onFav}>{p.e.favorite ? '★ Favorite' : '☆ Favorite'}</button>
+          <button class="ghost" onClick={p.onEdit}>Edit</button>
+          <button class="ghost danger" onClick={p.onDelete}>Delete</button>
+        </div>
+      </div>
+      <Show when={p.e.kind === 'login'}>
+        <Field label="Username" value={p.e.username} onCopy={() => p.onCopy(p.e.username, 'Username')} />
+        <Field label="Password" value={visible() ? p.e.password : p.e.password ? '••••••••••••' : ''} mono onCopy={() => p.onCopy(p.e.password, 'Password')} extra={<button class="mini" onClick={() => setShow(!show())}>{show() ? 'Hide' : 'Show'}</button>} />
+        <Field label="Website" value={p.e.url} />
+        <Show when={p.e.totp}><Field label="One-time secret" value={visible() ? p.e.totp : '••••••••'} mono onCopy={() => p.onCopy(p.e.totp, 'One-time secret')} /></Show>
+      </Show>
+      <Show when={p.e.notes}>
+        <div class="f"><div class="fl">Notes</div><pre class="notes">{p.e.notes}</pre></div>
+      </Show>
+      <div class="meta">Updated {updated()}</div>
+    </div>
+  );
+}
+
+function Field(p: { label: string; value: string; mono?: boolean; onCopy?: () => void; extra?: any }) {
+  return (
+    <Show when={p.value}>
+      <div class="f">
+        <div class="fl">{p.label}</div>
+        <div class="fv">
+          <span class="val" classList={{ mono: p.mono }}>{p.value}</span>
+          {p.extra}
+          <Show when={p.onCopy}><button class="mini" onClick={p.onCopy}>Copy</button></Show>
+        </div>
+      </div>
+    </Show>
+  );
+}
+
+function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: () => void; onCancel: () => void }) {
+  const up = <K extends keyof Entry>(k: K, v: Entry[K]) => p.set({ ...p.d, [k]: v });
+  return (
+    <div class="card">
+      <div class="head">
+        <div class="ht"><h1>{p.d.id ? 'Edit item' : 'New item'}</h1></div>
+        <div class="acts">
+          <button class="ghost" onClick={p.onCancel}>Cancel</button>
+          <button class="primary" disabled={p.busy} onClick={p.onSave}>Save</button>
+        </div>
+      </div>
+      <label class="in"><span>Type</span>
+        <select value={p.d.kind} onChange={(e) => up('kind', e.currentTarget.value as Entry['kind'])}>
+          <option value="login">Login</option><option value="note">Secure note</option>
+        </select>
+      </label>
+      <label class="in"><span>Name</span><input value={p.d.name} onInput={(e) => up('name', e.currentTarget.value)} autofocus /></label>
+      <label class="in"><span>Folder</span><input value={p.d.folder} onInput={(e) => up('folder', e.currentTarget.value)} /></label>
+      <Show when={p.d.kind === 'login'}>
+        <label class="in"><span>Username</span><input value={p.d.username} onInput={(e) => up('username', e.currentTarget.value)} autocomplete="off" /></label>
+        <label class="in"><span>Password</span><input class="mono" value={p.d.password} onInput={(e) => up('password', e.currentTarget.value)} autocomplete="off" spellcheck={false} /></label>
+        <label class="in"><span>Website</span><input value={p.d.url} onInput={(e) => up('url', e.currentTarget.value)} /></label>
+        <label class="in"><span>One-time secret</span><input class="mono" value={p.d.totp} onInput={(e) => up('totp', e.currentTarget.value)} spellcheck={false} /></label>
+      </Show>
+      <label class="in"><span>Notes</span><textarea rows="6" value={p.d.notes} onInput={(e) => up('notes', e.currentTarget.value)} /></label>
+    </div>
+  );
+}
+
+function Welcome(p: { created: boolean; recovery: string | null; busy: boolean; onCreate: () => void; onDone: () => void; onCopy: (v: string) => void }) {
+  const [ok, setOk] = createSignal(false);
+  return (
+    <div class="welcome">
+      <div class="drag" data-tauri-drag-region />
+      <div class="wbox">
+        <img src="/logo.svg" alt="" class="wlogo" />
+        <h1>KeyBook</h1>
+        <Show when={!p.created} fallback={
+          <>
+            <p>Your vault is created. This recovery key is the only way back in if the Keychain item is lost. Store it offline. It is shown once.</p>
+            <pre class="rk">{p.recovery}</pre>
+            <div class="wacts">
+              <button class="ghost" onClick={() => p.onCopy(p.recovery ?? '')}>Copy key</button>
+            </div>
+            <label class="chk"><input type="checkbox" checked={ok()} onChange={(e) => setOk(e.currentTarget.checked)} /> I stored the recovery key</label>
+            <button class="primary wide" disabled={!ok()} onClick={p.onDone}>Open vault</button>
+          </>
+        }>
+          <p>Passwords and secrets for traders. Everything is encrypted with age; the key stays in your macOS Keychain.</p>
+          <button class="primary wide" disabled={p.busy} onClick={p.onCreate}>Create vault</button>
+        </Show>
+      </div>
+    </div>
+  );
+}

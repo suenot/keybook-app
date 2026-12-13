@@ -1,0 +1,28 @@
+{
+  "name": "keybook-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "KeyBook: macOS password and secrets manager for traders (Tauri + SolidJS, vault on fnox/age).",
+  "scripts": {
+    "sync-theme": "bun scripts/sync-theme.ts",
+    "fetch-fnox": "bash scripts/fetch-fnox.sh",
+    "dev": "bun run sync-theme && vite",
+    "build": "bun run sync-theme && vite build",
+    "typecheck": "tsc --noEmit",
+    "tauri": "tauri",
+    "app:dev": "bun run fetch-fnox && tauri dev",
+    "app:build": "bun run fetch-fnox && tauri build"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "solid-js": "^1.9"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-solid": "^2.11.17"
+  }
+}
