@@ -202,7 +202,7 @@ export default function App() {
         <div class="app">
           <aside class="side">
             <div class="drag" data-tauri-drag-region />
-            <div class="brand"><img src="/logo.svg" alt="" /> <span>KeyBook</span></div>
+            <div class="brand"><img src="/logo.svg" alt="" /> <span>KeyBook</span> <span class="brand-ver">v{version()}</span></div>
             <nav>
               <NavItem label="All items" n={counts().all} active={filter().t === 'all'} on={() => setFilter({ t: 'all' })} />
               <NavItem label="Favorites" n={counts().fav} active={filter().t === 'fav'} on={() => setFilter({ t: 'fav' })} />
@@ -220,9 +220,7 @@ export default function App() {
             </nav>
             <div class="side-foot">
               <button class="ghost" disabled={busy()} onClick={() => setTransfer('import')}>Import…</button>
-              <button class="ghost" disabled={busy()} onClick={() => setTransfer('export')}>Export…</button>
-              <div class="ver">v{version()} · fnox + age</div>
-            </div>
+              <button class="ghost" disabled={busy()} onClick={() => setTransfer('export')}>Export…</button>            </div>
           </aside>
 
           <section class="list">

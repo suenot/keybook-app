@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-14
+
+### Changed
+- The version moved next to the logo; the "fnox + age" footer is gone.
+
 ## [0.4.0] - 2026-12-14
 
 ### Changed
