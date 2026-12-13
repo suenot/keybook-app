@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-14
+
+### Added
+- LICENSE (Unlicense) and NOTICE for the bundled third-party programs.
+
 ## [0.4.1] - 2026-12-14
 
 ### Changed

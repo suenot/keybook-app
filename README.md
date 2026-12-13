@@ -15,4 +15,8 @@ bun run app:build    # release .app, then installed into /Applications
 - Theme comes from themes.marketmaker.cc (`scripts/sync-theme.ts`, generated file, not committed).
 - Logo: `public/logo.svg` (source of truth: `project-logos/keybook/logo.svg`); icons are drawn by `scripts/make-icons.py`.
 - The first launch asks for access to the Keychain item `cc.marketmaker.keybook`; choose Always Allow.
-- LastPass CSV import runs in Rust; the UI only receives counters.
+- Import (browsers, other managers, 2FA apps) runs in Rust; the UI only receives counters. Export asks for Touch ID.
+
+## License
+
+Public domain under the [Unlicense](LICENSE). Bundled third-party programs keep their own licenses, see [NOTICE](NOTICE).

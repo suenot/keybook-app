@@ -1,0 +1,11 @@
+KeyBook is released under the Unlicense (see LICENSE).
+
+The built app bundles these third-party programs. They are not part of this repository and keep their own licenses:
+
+- fnox (https://github.com/jdx/fnox), MIT License, Copyright (c) Jeff Dickey. Fetched at build time by scripts/fetch-fnox.sh.
+- age, through the Rust crate "age" (https://github.com/str4d/rage), MIT or Apache-2.0.
+- Tauri (https://tauri.app), MIT or Apache-2.0.
+- SolidJS (https://www.solidjs.com), MIT.
+- The RustCrypto crates (https://github.com/RustCrypto), MIT or Apache-2.0.
+
+Dependency licenses are listed in Cargo.lock and bun.lock; check them with "cargo license" and "bun pm ls".
