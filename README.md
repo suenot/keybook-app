@@ -1,21 +1,93 @@
-# keybook-app
+<p align="center"><img src="docs/hero.svg" alt="KeyBook: passwords for people who trade. The encrypted vault file turns into entry names when opened with your key." width="100%"></p>
 
-KeyBook for macOS: view and manage passwords and secrets. Tauri 2 + SolidJS (Bun). The vault logic is [keybook-core](../../backend/keybook-core) (age encryption through [fnox](https://github.com/jdx/fnox), private key in the macOS Keychain). fnox ships inside the app as a sidecar.
+# KeyBook: a password manager for people who trade
 
-## Run
+[![License: Unlicense](https://img.shields.io/badge/license-Unlicense-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/github/v/tag/suenot/keybook-app?label=version&color=b9f34c)](CHANGELOG.md)
+[![Site](https://img.shields.io/badge/site-keybook.marketmaker.cc-black)](https://keybook.marketmaker.cc)
 
-```sh
-bun install
-bun run app:dev      # fetches the pinned fnox, syncs the theme, opens the app
-bun run app:build    # release .app, then installed into /Applications
+Exchange logins, API keys, 2FA codes and secure notes, encrypted on your Mac. The key stays in the macOS Keychain, the app needs no account and no network, and an AI agent gets a secret only after you confirm with your fingerprint.
+
+**[Website](https://keybook.marketmaker.cc)** | **[Vault core (Rust)](https://github.com/suenot/keybook-core)** | **[Changelog](CHANGELOG.md)** | **[Telegram](https://t.me/suenot)**
+
+![The KeyBook window with sample data: folders, a list of exchange logins and the Binance entry open with a live one-time code.](docs/screenshot.webp)
+
+*Sample data. Nothing in the picture is a real account.*
+
+---
+
+## What it does
+
+- **Everything is encrypted.** Names, sites and usernames are encrypted along with passwords, so the vault file does not tell anybody what you hold or where.
+- **The key stays on your Mac.** It lives in the macOS Keychain, never next to the vault. No cloud sync, no server in the middle.
+- **Two-factor codes built in.** Live TOTP codes with a countdown sit next to their login, or all together in one view.
+- **Agents need your fingerprint.** KeyBook ships an [MCP](https://modelcontextprotocol.io) server for Claude Code and other agents. They can look up names, but every password or code is released only after a Touch ID confirmation, each time.
+- **Import from anywhere, export when you leave.** Chrome, Edge, Brave, Firefox, Safari, Yandex, 1Password, Bitwarden, LastPass, KeePass, any CSV; 2FA from the Authenticator extension, Google Authenticator and Aegis. Importing the same file twice changes nothing.
+- **Careful with the clipboard.** Passwords stay hidden until you ask. Copied values are cleared after 30 seconds.
+
+## How your passwords are kept
+
+```
+ you save an entry        age locks it with the PUBLIC key        fnox writes ciphertext to a plain file
+ ───────────────►  one JSON block  ───────────────►  KB_4863495D… = "YWdlLWVuY3J5cHRpb24ub3Jn…"
+                                                         │
+ you open the app                                         ▼
+ ◄───────────────  list in memory  ◄──────────  age unlocks it with the PRIVATE key  ◄── macOS Keychain
 ```
 
-## Notes
+A public key can lock but cannot open, so saving never needs the secret key. The private key is held by the Keychain, so a copy of the vault file on a backup drive is just noise. At setup you also get a recovery key: keep it offline.
 
-- Theme comes from themes.marketmaker.cc (`scripts/sync-theme.ts`, generated file, not committed).
-- Logo: `public/logo.svg` (source of truth: `project-logos/keybook/logo.svg`); icons are drawn by `scripts/make-icons.py`.
-- The first launch asks for access to the Keychain item `cc.marketmaker.keybook`; choose Always Allow.
-- Import (browsers, other managers, 2FA apps) runs in Rust; the UI only receives counters. Export asks for Touch ID.
+## Connect an agent (MCP)
+
+```sh
+claude mcp add --scope user keybook -- ~/.local/bin/keybook mcp
+```
+
+`find_entries` lists names, folders, sites and which secrets exist. `get_secret` returns a password, note or one-time code only after Touch ID, and shows the agent's stated reason in the prompt. Three refusals in a row pause secret access for five minutes, and every request lands in a local audit log (`keybook audit`, never a value). Details: [keybook-core](https://github.com/suenot/keybook-core#mcp-server-for-agents).
+
+## Build and run
+
+The app depends on [keybook-core](https://github.com/suenot/keybook-core) by path, so clone both side by side:
+
+```sh
+mkdir keybook && cd keybook
+git clone https://github.com/suenot/keybook-core backend/keybook-core
+git clone https://github.com/suenot/keybook-app  frontend/keybook-app
+cd frontend/keybook-app
+bun install
+bun run app:dev      # fetches the pinned fnox, builds the CLI, syncs the theme, opens the app
+bun run app:build    # release .app, installed into /Applications, CLI linked to ~/.local/bin/keybook
+```
+
+Needs macOS, [Rust](https://www.rust-lang.org/tools/install) and [Bun](https://bun.sh). The first launch asks for access to the Keychain item `cc.marketmaker.keybook`: choose Always Allow.
+
+## Tech stack
+
+| Layer | Technology |
+|-------|-----------|
+| App shell and backend | [Tauri 2](https://tauri.app), Rust |
+| Interface | [SolidJS](https://www.solidjs.com), TypeScript, Vite, Bun |
+| Vault logic, import, TOTP, MCP | [keybook-core](https://github.com/suenot/keybook-core) (Rust) |
+| Encryption | [age](https://age-encryption.org) (x25519) |
+| Secret storage format | [fnox](https://github.com/jdx/fnox), bundled as a sidecar |
+| Key storage and fingerprint | macOS Keychain and LocalAuthentication (Apple system services) |
+| One-time codes | RFC 6238 on the [RustCrypto](https://github.com/RustCrypto) crates |
+| Theme | [themes.marketmaker.cc](https://themes.marketmaker.cc) (`scripts/sync-theme.ts`, generated, not committed) |
+
+## Security: what this does and does not do
+
+- **Does:** keep the vault unreadable without the Keychain key, keep names and URLs encrypted, never print secrets in logs, gate agent access behind Touch ID.
+- **Does not:** make your Mac a sandbox. A program running as you can still ask the Keychain for the key, and macOS then asks you to allow it. The Touch ID gate protects the MCP interface, not the whole machine.
+- **Exports are plain text.** Touch ID confirms them; delete the file when you are done.
+- **No independent audit.** The building blocks (age, fnox, RustCrypto) are open source and widely used. KeyBook's own code is new: read it before you trust it with real money.
+- The app is signed ad hoc, so each rebuild changes its signature and the Keychain may ask for permission again.
+
+## Repository notes
+
+- `src/` is the SolidJS interface, `src-tauri/` the Tauri shell; all vault logic is in keybook-core.
+- Logo: `public/logo.svg`; icons are drawn by `scripts/make-icons.py`.
+- Import and export run in Rust; the interface only receives counters.
+- Time is stored as integer microseconds (`*_us`).
 
 ## License
 

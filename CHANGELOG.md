@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- README rewritten: animated header, screenshot, how keys are kept, agent setup, build steps, tech stack and an honest security section.
+
 ## [0.4.2] - 2026-12-14
 
 ### Added
