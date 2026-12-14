@@ -2,7 +2,15 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-14
+
+### Added
+- Downloads. Pushing a tag builds the app on GitHub Actions and attaches it to the release: macOS (Apple Silicon and Intel, .dmg and .app.zip) and Linux (.deb and .AppImage, experimental), with SHA256SUMS.txt. Manual runs keep the builds as workflow artifacts.
+- Linux support through keybook-core 0.5.0 (Secret Service for the key, fprintd for the fingerprint).
+- `core.ref`: the keybook-core tag the release is built against.
+
 ### Changed
+- The build scripts take `TARGET=<triple>` and name sidecars per platform.
 - README rewritten: animated header, screenshot, how keys are kept, agent setup, build steps, tech stack and an honest security section.
 
 ## [0.4.2] - 2026-12-14

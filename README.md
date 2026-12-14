@@ -45,6 +45,13 @@ claude mcp add --scope user keybook -- ~/.local/bin/keybook mcp
 
 `find_entries` lists names, folders, sites and which secrets exist. `get_secret` returns a password, note or one-time code only after Touch ID, and shows the agent's stated reason in the prompt. Three refusals in a row pause secret access for five minutes, and every request lands in a local audit log (`keybook audit`, never a value). Details: [keybook-core](https://github.com/suenot/keybook-core#mcp-server-for-agents).
 
+## Install
+
+Download the file for your system from the [latest release](https://github.com/suenot/keybook-app/releases/latest) and check it against `SHA256SUMS.txt`.
+
+- **macOS** (Apple Silicon and Intel): open the `.dmg` and drag KeyBook to Applications. The app is signed ad hoc and not notarized, so on the first start right-click it and choose Open.
+- **Linux** (experimental): `.deb` or `.AppImage`. Needs a Secret Service (GNOME Keyring or KWallet) for the key and `fprintd` with an enrolled finger for the agent gate. Built in CI, not yet tried on a real fingerprint reader.
+
 ## Build and run
 
 The app depends on [keybook-core](https://github.com/suenot/keybook-core) by path, so clone both side by side:
@@ -59,7 +66,7 @@ bun run app:dev      # fetches the pinned fnox, builds the CLI, syncs the theme,
 bun run app:build    # release .app, installed into /Applications, CLI linked to ~/.local/bin/keybook
 ```
 
-Needs macOS, [Rust](https://www.rust-lang.org/tools/install) and [Bun](https://bun.sh). The first launch asks for access to the Keychain item `cc.marketmaker.keybook`: choose Always Allow.
+Needs [Rust](https://www.rust-lang.org/tools/install) and [Bun](https://bun.sh) on macOS (`bun run app:build` installs into /Applications; on Linux use `bun run tauri build`). `core.ref` names the keybook-core tag that releases are built against. The first launch asks for access to the Keychain item `cc.marketmaker.keybook`: choose Always Allow.
 
 ## Tech stack
 
@@ -70,7 +77,7 @@ Needs macOS, [Rust](https://www.rust-lang.org/tools/install) and [Bun](https://b
 | Vault logic, import, TOTP, MCP | [keybook-core](https://github.com/suenot/keybook-core) (Rust) |
 | Encryption | [age](https://age-encryption.org) (x25519) |
 | Secret storage format | [fnox](https://github.com/jdx/fnox), bundled as a sidecar |
-| Key storage and fingerprint | macOS Keychain and LocalAuthentication (Apple system services) |
+| Key storage and fingerprint | macOS Keychain and LocalAuthentication (Apple system services); on Linux the Secret Service and fprintd |
 | One-time codes | RFC 6238 on the [RustCrypto](https://github.com/RustCrypto) crates |
 | Theme | [themes.marketmaker.cc](https://themes.marketmaker.cc) (`scripts/sync-theme.ts`, generated, not committed) |
 
