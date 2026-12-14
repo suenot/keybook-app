@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-14
+
+### Added
+- Lock screen. At start the app asks for the fingerprint (no password fallback) and shows nothing until it is confirmed. The vault key is not read from the Keychain before that, and every command that touches the vault refuses while the app is locked. A Mac without a fingerprint sensor opens without it.
+
+### Changed
+- Built against keybook-core 0.5.3.
+
 ## [0.5.3] - 2026-12-14
 
 ### Fixed

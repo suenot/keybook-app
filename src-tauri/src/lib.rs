@@ -1,5 +1,14 @@
 use keybook_core::{auth, export, import, Entry, Vault};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
+
+/// Set once the fingerprint was confirmed at start. Until then no command touches the vault, so the
+/// key is not read from the Keychain and nothing is returned to the window.
+static UNLOCKED: AtomicBool = AtomicBool::new(false);
+
+fn need_unlock() -> Result<(), String> {
+    if UNLOCKED.load(Ordering::SeqCst) { Ok(()) } else { Err("KeyBook is locked".into()) }
+}
 
 /// One vault for the whole run of the app, so the key is read from the Keychain once. A new Vault
 /// per command would read it again every time, and the Keychain can ask for a password on each read.
@@ -49,44 +58,70 @@ fn totp_codes(items: Vec<OtpItem>) -> Vec<OtpCode> {
 
 #[tauri::command]
 fn vault_status() -> Status {
-    Status { initialized: vault().is_initialized(), version: env!("CARGO_PKG_VERSION") }
+    Status { initialized: vault().has_config(), version: env!("CARGO_PKG_VERSION") }
+}
+
+/// Asks for the fingerprint (no password fallback) and unlocks the app. A Mac without a fingerprint
+/// sensor cannot be asked, so there the app opens without it.
+#[tauri::command]
+async fn unlock() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let r = auth::confirm_fingerprint("open your KeyBook vault");
+        match r {
+            Ok(()) | Err(auth::AuthError::Unavailable(_)) => {
+                UNLOCKED.store(true, Ordering::SeqCst);
+                Ok(())
+            }
+            Err(e) => Err(err(e)),
+        }
+    })
+    .await
+    .map_err(err)?
 }
 
 /// Creates the vault. Returns the recovery key, to be shown once.
 #[tauri::command]
 fn vault_init() -> Result<String, String> {
-    vault().init().map_err(err)
+    let k = vault().init().map_err(err)?;
+    UNLOCKED.store(true, Ordering::SeqCst);
+    Ok(k)
 }
 
 #[tauri::command]
 fn recovery_key() -> Result<String, String> {
+    need_unlock()?;
     vault().recovery_key().map_err(err)
 }
 
 #[tauri::command]
 fn list_entries() -> Result<Vec<Entry>, String> {
+    need_unlock()?;
     vault().list().map_err(err)
 }
 
 #[tauri::command]
 fn save_entry(entry: Entry) -> Result<Entry, String> {
+    need_unlock()?;
     vault().put(entry).map_err(err)
 }
 
 #[tauri::command]
 fn delete_entry(id: String) -> Result<(), String> {
+    need_unlock()?;
     vault().delete(&id).map_err(err)
 }
 
 /// Reads the file locally in Rust (the type is detected from its content); only counters go back to the UI.
 #[tauri::command]
 fn import_file(path: String) -> Result<import::Report, String> {
+    need_unlock()?;
     import::import_file(vault(), &PathBuf::from(path)).map_err(err)
 }
 
 /// Plain-text export. The fingerprint is confirmed first; async so the window stays alive while the prompt is up.
 #[tauri::command]
 async fn export_vault(format: String, path: String) -> Result<usize, String> {
+    need_unlock()?;
     tauri::async_runtime::spawn_blocking(move || {
         auth::confirm_fingerprint("export your passwords as a plain-text file").map_err(err)?;
         let v = vault();
@@ -100,7 +135,7 @@ async fn export_vault(format: String, path: String) -> Result<usize, String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![vault_status, vault_init, recovery_key, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes])
+        .invoke_handler(tauri::generate_handler![vault_status, unlock, vault_init, recovery_key, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes])
         .run(tauri::generate_context!())
         .expect("error while running KeyBook");
 }

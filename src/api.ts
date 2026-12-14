@@ -22,6 +22,7 @@ export interface ImportReport { source: string; rows: number; imported: number; 
 
 export const api = {
   status: () => invoke<Status>('vault_status'),
+  unlock: () => invoke<void>('unlock'),
   init: () => invoke<string>('vault_init'),
   recoveryKey: () => invoke<string>('recovery_key'),
   list: () => invoke<Entry[]>('list_entries'),

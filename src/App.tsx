@@ -12,6 +12,9 @@ const fmtCode = (c: string) => (c.length === 6 ? c.slice(0, 3) + ' ' + c.slice(3
 export default function App() {
   const [ready, setReady] = createSignal(false);
   const [initialized, setInitialized] = createSignal(false);
+  const [locked, setLocked] = createSignal(false);
+  const [lockMsg, setLockMsg] = createSignal('');
+  const [unlocking, setUnlocking] = createSignal(false);
   const [version, setVersion] = createSignal('');
   const [recovery, setRecovery] = createSignal<string | null>(null);
   const [entries, setEntries] = createSignal<Entry[]>([]);
@@ -34,12 +37,28 @@ export default function App() {
 
   const reload = async () => setEntries(await api.list());
 
+  // The vault key is not touched until the fingerprint is confirmed.
+  const unlock = async () => {
+    setUnlocking(true);
+    setLockMsg('');
+    try {
+      await api.unlock();
+      await reload();
+      setLocked(false);
+    } catch (e) {
+      setLockMsg(String(e));
+    }
+    setUnlocking(false);
+  };
+
   onMount(async () => {
     try {
       const s = await api.status();
       setVersion(s.version);
       setInitialized(s.initialized);
-      if (s.initialized) await reload();
+      setLocked(s.initialized);
+      setReady(true);
+      if (s.initialized) await unlock();
     } catch (e) {
       say(String(e));
     }
@@ -198,6 +217,7 @@ export default function App() {
 
   return (
     <Show when={ready()} fallback={<div class="boot" />}>
+      <Show when={!(initialized() && locked() && !recovery())} fallback={<Locked version={version()} busy={unlocking()} msg={lockMsg()} onUnlock={unlock} />}>
       <Show when={initialized() && !recovery()} fallback={<Welcome created={!!recovery()} recovery={recovery()} busy={busy()} onCreate={createVault} onDone={() => { setRecovery(null); reload(); }} onCopy={(v) => copy(v, 'Recovery key')} />}>
         <div class="app">
           <aside class="side">
@@ -265,7 +285,24 @@ export default function App() {
         {(m) => <Transfer mode={m()} busy={busy()} onImport={doImport} onExport={doExport} onClose={() => setTransfer(null)} />}
       </Show>
       <Show when={toast()}><div class="toast">{toast()}</div></Show>
+      </Show>
     </Show>
+  );
+}
+
+function Locked(p: { version: string; busy: boolean; msg: string; onUnlock: () => void }) {
+  return (
+    <div class="welcome">
+      <div class="drag" data-tauri-drag-region />
+      <div class="wbox">
+        <img src="/logo.svg" alt="" class="wlogo" />
+        <h1>KeyBook</h1>
+        <p>{p.busy ? 'Touch the fingerprint sensor.' : 'The vault is locked.'}</p>
+        <Show when={p.msg}><p class="lockerr">{p.msg}</p></Show>
+        <button class="primary wide" disabled={p.busy} onClick={p.onUnlock}>Unlock with fingerprint</button>
+        <Show when={p.version}><span class="ver">v{p.version}</span></Show>
+      </div>
+    </div>
   );
 }
 
