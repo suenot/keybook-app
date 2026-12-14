@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-14
+
+### Changed
+- Local builds (`bun run app:build`) are signed with a stable "KeyBook Local Signing" certificate when it exists, so rebuilding no longer brings back the Keychain password prompt for the vault key. README explains how to create it.
+- Built against keybook-core 0.5.1: the fingerprint prompt of the MCP server reads clearly and cannot be faked by the agent.
+
 ## [0.5.1] - 2026-12-14
 
 ### Fixed

@@ -1,6 +1,6 @@
 {
   "name": "keybook-app",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "license": "Unlicense",
   "private": true,
   "type": "module",
@@ -15,7 +15,7 @@
     "app:dev": "bun run fetch-fnox && bun run build-cli && tauri dev",
     "install-app": "bash scripts/install.sh",
     "build-cli": "bash scripts/build-cli.sh",
-    "app:build": "bun run fetch-fnox && bun run build-cli && tauri build --bundles app && bun run install-app"
+    "app:build": "bun run fetch-fnox && bun run build-cli && bash scripts/tauri-build.sh && bun run install-app"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

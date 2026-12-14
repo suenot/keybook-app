@@ -68,6 +68,20 @@ bun run app:build    # release .app, installed into /Applications, CLI linked to
 
 Needs [Rust](https://www.rust-lang.org/tools/install) and [Bun](https://bun.sh) on macOS (`bun run app:build` installs into /Applications; on Linux use `bun run tauri build`). `core.ref` names the keybook-core tag that releases are built against. The first launch asks for access to the Keychain item `cc.marketmaker.keybook`: choose Always Allow.
 
+### Local signing
+
+The release builds are signed ad hoc, so macOS sees every new version as a different program and asks for the login password when it first reads the vault key from the Keychain (click Always Allow once per version). For your own builds, create a signing certificate once and `bun run app:build` uses it, so the identity stays the same across rebuilds:
+
+```sh
+openssl req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -days 3650 -subj "/CN=KeyBook Local Signing" \
+  -addext "basicConstraints=critical,CA:false" -addext "keyUsage=critical,digitalSignature" -addext "extendedKeyUsage=critical,codeSigning"
+openssl pkcs12 -export -inkey k.pem -in c.pem -out k.p12 -passout pass:tmp -name "KeyBook Local Signing"
+security import k.p12 -k ~/Library/Keychains/login.keychain-db -P tmp -T /usr/bin/codesign
+rm k.pem c.pem k.p12
+```
+
+Asking for the fingerprint when the key is read needs a Developer ID signature with a provisioning profile (Apple restricts that Keychain feature), which these builds do not have yet.
+
 ## Tech stack
 
 | Layer | Technology |
