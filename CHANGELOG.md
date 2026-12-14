@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-14
+
+### Fixed
+- The app opened the vault anew for every command and read the key from the Keychain each time, so macOS kept asking for the login password. It now keeps one vault for the whole run and reads the key once. Built against keybook-core 0.5.2.
+
 ## [0.5.2] - 2026-12-14
 
 ### Changed
