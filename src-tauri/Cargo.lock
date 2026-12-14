@@ -2502,7 +2502,7 @@ dependencies = [
 
 [[package]]
 name = "keybook-app"
-version = "0.4.2"
+version = "0.5.1"
 dependencies = [
  "keybook-core",
  "serde",

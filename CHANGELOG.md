@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-14
+
+### Fixed
+- The window could not be dragged by its top strip. The app uses a custom title bar, and the permission to start a window drag was missing. The logo area is draggable too.
+
 ## [0.5.0] - 2026-12-14
 
 ### Added
