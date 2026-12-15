@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-15
+
+### Changed
+- Built against keybook-core 0.6.0. The bundled `keybook` CLI and MCP server: `find_entries` returns every entry (the cap of 200 is gone), urls reach agents without tokens, and `keybook scrub-urls` moves tokens in urls into the notes.
+
 ## [0.6.0] - 2026-12-14
 
 ### Added
