@@ -16,6 +16,7 @@ fn vault() -> &'static Vault {
     static V: OnceLock<Vault> = OnceLock::new();
     V.get_or_init(Vault::open_default)
 }
+use keybook_core::generate::{self, Generated, Recipe, Spec};
 use keybook_core::totp;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -54,6 +55,18 @@ fn totp_codes(items: Vec<OtpItem>) -> Vec<OtpCode> {
             Err(_) => OtpCode { id: i.id, code: String::new(), period: 30, remaining: 30 },
         })
         .collect()
+}
+
+/// A new password from the core generator (OS secure random). Touches no vault data.
+#[tauri::command]
+fn generate_password(recipe: Recipe) -> Result<Generated, String> {
+    generate::generate(&recipe).map_err(err)
+}
+
+/// Limits and defaults of the generator, so the window shows the ranges the core enforces.
+#[tauri::command]
+fn generator_spec() -> Spec {
+    generate::spec()
 }
 
 #[tauri::command]
@@ -135,7 +148,7 @@ async fn export_vault(format: String, path: String) -> Result<usize, String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![vault_status, unlock, vault_init, recovery_key, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes])
+        .invoke_handler(tauri::generate_handler![vault_status, unlock, vault_init, recovery_key, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes, generate_password, generator_spec])
         .run(tauri::generate_context!())
         .expect("error while running KeyBook");
 }

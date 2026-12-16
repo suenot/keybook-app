@@ -18,6 +18,25 @@ export interface Entry {
 }
 export interface OtpCode { id: string; code: string; period: number; remaining: number }
 export interface Status { initialized: boolean; version: string }
+export type Encoding = 'hex' | 'base64url' | 'base32';
+/** Mirrors keybook-core generate::Recipe (serde tag "algorithm"). */
+export type Recipe =
+  | { algorithm: 'random'; length: number; upper: boolean; lower: boolean; digits: boolean; symbols: boolean; symbol_set: string; avoid_ambiguous: boolean }
+  | { algorithm: 'passphrase'; words: number; separator: string; capitalize: boolean; digit: boolean }
+  | { algorithm: 'pin'; length: number }
+  | { algorithm: 'key'; bytes: number; encoding: Encoding };
+export type Algorithm = Recipe['algorithm'];
+export interface Generated { value: string; bits: number }
+/** Limits and defaults from keybook-core generate::spec(), the single source of the ranges. */
+export interface GenSpec {
+  defaults: Recipe[];
+  random_length: [number, number];
+  passphrase_words: [number, number];
+  pin_length: [number, number];
+  key_bytes: [number, number];
+  separator_max: number;
+  ambiguous: string;
+}
 export interface ImportReport { source: string; rows: number; imported: number; merged_2fa: number; duplicates: number; already_in_vault: number; skipped: number }
 
 export const api = {
@@ -30,6 +49,8 @@ export const api = {
   remove: (id: string) => invoke<void>('delete_entry', { id }),
   importFile: (path: string) => invoke<ImportReport>('import_file', { path }),
   exportVault: (format: string, path: string) => invoke<number>('export_vault', { format, path }),
+  generate: (recipe: Recipe) => invoke<Generated>('generate_password', { recipe }),
+  generatorSpec: () => invoke<GenSpec>('generator_spec'),
   totpCodes: (items: { id: string; totp: string }[]) => invoke<OtpCode[]>('totp_codes', { items }),
   pickFile: async () => {
     const p = await open({ multiple: false, filters: [{ name: 'Password export', extensions: ['csv', 'json', 'txt'] }] });

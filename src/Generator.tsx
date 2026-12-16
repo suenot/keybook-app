@@ -1,0 +1,190 @@
+import { Show, createEffect, createSignal, on, onMount } from 'solid-js';
+import { api, type Algorithm, type GenSpec, type Recipe } from './api';
+import { Input, Segmented, SliderField, Switch, Toggles } from './ui';
+
+const STORE = 'keybook.generator';
+const ORDER: Algorithm[] = ['random', 'passphrase', 'pin', 'key'];
+const NAMES: Record<Algorithm, string> = { random: 'Characters', passphrase: 'Words', pin: 'PIN', key: 'Key' };
+const SEPARATORS: [string, string][] = [['-', '-'], ['.', '.'], ['_', '_'], [' ', 'Space'], ['', 'None']];
+const ENCODINGS = ['hex', 'base64url', 'base32'] as const;
+// a toggle group item needs a non-empty value; this one stands for "no separator"
+const NONE = 'none';
+
+type Recipes = Record<Algorithm, Recipe>;
+type Saved = { algorithm?: Algorithm; recipes?: Partial<Recipes> };
+
+let specLoad: Promise<GenSpec> | null = null;
+const loadSpec = () => (specLoad ??= api.generatorSpec());
+
+const readSaved = (): Saved => {
+  try {
+    return JSON.parse(localStorage.getItem(STORE) ?? '{}') as Saved;
+  } catch {
+    return {};
+  }
+};
+
+/** Words for the entropy of a generated password, by bits. */
+export const strength = (bits: number) =>
+  bits < 40 ? { label: 'Weak', level: 'weak' } : bits < 64 ? { label: 'Fair', level: 'fair' } : bits < 100 ? { label: 'Strong', level: 'strong' } : { label: 'Very strong', level: 'strong' };
+
+/**
+ * Generator panel under the password field. The value is made by keybook-core (OS secure random)
+ * and written straight into the field; every change of a setting makes a new one. Settings are
+ * remembered per Mac user in localStorage; they are not secrets.
+ */
+export function Generator(p: { tick: number; previous: string; current: string; onValue: (v: string) => void; onRestore: () => void; onDone: () => void }) {
+  const saved = readSaved();
+  const [spec, setSpec] = createSignal<GenSpec | null>(null);
+  const [alg, setAlg] = createSignal<Algorithm>(saved.algorithm && ORDER.includes(saved.algorithm) ? saved.algorithm : 'random');
+  const [recipes, setRecipes] = createSignal<Recipes | null>(null);
+  const [made, setMade] = createSignal<{ value: string; bits: number } | null>(null);
+  const [error, setError] = createSignal('');
+
+  let seq = 0;
+  const run = async () => {
+    const r = recipes()?.[alg()];
+    if (!r) return;
+    const my = ++seq;
+    try {
+      const g = await api.generate(r);
+      if (my !== seq) return;
+      setError('');
+      setMade(g);
+      p.onValue(g.value);
+    } catch (e) {
+      if (my === seq) setError(String(e));
+    }
+  };
+
+  onMount(async () => {
+    try {
+      const s = await loadSpec();
+      const merged = {} as Recipes;
+      for (const d of s.defaults) merged[d.algorithm] = { ...d, ...(saved.recipes?.[d.algorithm] ?? {}), algorithm: d.algorithm } as Recipe;
+      setSpec(s);
+      setRecipes(merged);
+      await run();
+    } catch (e) {
+      setError(String(e));
+    }
+  });
+  // the Generate button next to the field asks for a new value
+  createEffect(on(() => p.tick, () => void run(), { defer: true }));
+
+  const persist = () => localStorage.setItem(STORE, JSON.stringify({ algorithm: alg(), recipes: recipes() }));
+  const cur = () => recipes()?.[alg()] as Record<string, unknown> | undefined;
+  const num = (k: string) => Number(cur()?.[k] ?? 0);
+  const flag = (k: string) => Boolean(cur()?.[k]);
+  const str = (k: string) => String(cur()?.[k] ?? '');
+  const set = (k: string, v: unknown) => {
+    const a = alg();
+    setRecipes((prev) => (prev ? { ...prev, [a]: { ...prev[a], [k]: v } as Recipe } : prev));
+    persist();
+    void run();
+  };
+  const pick = (a: Algorithm) => {
+    if (a === alg()) return;
+    setAlg(a);
+    persist();
+    void run();
+  };
+
+  // character sets: the last one that is on cannot be turned off
+  const sets = [['upper', 'A–Z'], ['lower', 'a–z'], ['digits', '0–9'], ['symbols', '!#$']] as const;
+  const setsOn = () => sets.filter(([k]) => flag(k)).length;
+  const sw = strength;
+
+  const algOptions = ORDER.map((a) => ({ value: a, label: NAMES[a] }));
+  const setsValue = () => sets.filter(([k]) => flag(k)).map(([k]) => k as string);
+  // several flags in one change, so a toggle group makes one new password, not four
+  const setSets = (on: string[]) => {
+    const a = alg();
+    setRecipes((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev[a] } as Record<string, unknown>;
+      for (const [k] of sets) next[k] = on.includes(k);
+      return { ...prev, [a]: next as Recipe };
+    });
+    persist();
+    void run();
+  };
+
+  return (
+    <div class="gen">
+      <div class="gen-top">
+        <Segmented label="Kind of password" options={algOptions} value={alg()} onChange={(v) => pick(v as Algorithm)} />
+        <button type="button" class="ghost" onClick={p.onDone}>Done</button>
+      </div>
+
+      <Show when={made()}>
+        {(m) => (
+          <div class="meter" data-level={sw(m().bits).level}>
+            <div class="meter-bar"><i style={{ width: Math.min(100, (m().bits / 128) * 100) + '%' }} /></div>
+            <span class="meter-t">{sw(m().bits).label}, {Math.round(m().bits)} bits</span>
+          </div>
+        )}
+      </Show>
+
+      <Show when={spec() && recipes()}>
+        <Show when={alg() === 'random'}>
+          <SliderField label="Length" min={spec()!.random_length[0]} max={spec()!.random_length[1]} value={num('length')} onChange={(v) => set('length', v)} />
+          <div class="gr">
+            <span class="gl">Characters</span>
+            <Toggles
+              label="Characters"
+              multiple
+              options={sets.map(([k, t]) => ({ value: k, label: t, mono: true, disabled: flag(k) && setsOn() === 1 }))}
+              value={setsValue()}
+              onChange={setSets}
+            />
+          </div>
+          <Show when={flag('symbols')}>
+            <div class="gr">
+              <span class="gl">Symbols</span>
+              <Input aria-label="Symbols" mono class="gr-input" value={str('symbol_set')} onChange={(v) => set('symbol_set', v)} />
+            </div>
+          </Show>
+          <Switch
+            label={<>Leave out look-alikes <span class="mono dim">{spec()!.ambiguous.split('').join(' ')}</span></>}
+            checked={flag('avoid_ambiguous')}
+            onChange={(v) => set('avoid_ambiguous', v)}
+          />
+        </Show>
+
+        <Show when={alg() === 'passphrase'}>
+          <SliderField label="Words" min={spec()!.passphrase_words[0]} max={spec()!.passphrase_words[1]} value={num('words')} onChange={(v) => set('words', v)} />
+          <div class="gr">
+            <span class="gl">Separator</span>
+            <Toggles
+              label="Separator"
+              options={SEPARATORS.map(([s, t]) => ({ value: s === '' ? NONE : s, label: t, mono: s.trim() !== '' }))}
+              value={str('separator') === '' ? NONE : str('separator')}
+              onChange={(v) => set('separator', v === NONE ? '' : v)}
+            />
+          </div>
+          <Switch label="Capital first letters" checked={flag('capitalize')} onChange={(v) => set('capitalize', v)} />
+          <Switch label="Add a digit" checked={flag('digit')} onChange={(v) => set('digit', v)} />
+          <p class="gnote">Words from the EFF list of 7,776.</p>
+        </Show>
+
+        <Show when={alg() === 'pin'}>
+          <SliderField label="Digits" min={spec()!.pin_length[0]} max={spec()!.pin_length[1]} value={num('length')} onChange={(v) => set('length', v)} />
+        </Show>
+
+        <Show when={alg() === 'key'}>
+          <SliderField label="Bytes" min={spec()!.key_bytes[0]} max={spec()!.key_bytes[1]} step={8} value={num('bytes')} onChange={(v) => set('bytes', v)} />
+          <div class="gr">
+            <span class="gl">Format</span>
+            <Toggles label="Format" options={ENCODINGS.map((e) => ({ value: e, label: e, mono: true }))} value={str('encoding')} onChange={(v) => set('encoding', v)} />
+          </div>
+        </Show>
+      </Show>
+
+      <Show when={error()}><p class="gerr">{error()}</p></Show>
+      <Show when={p.previous && p.current !== p.previous}>
+        <button type="button" class="linkish" onClick={p.onRestore}>Put back the previous password</button>
+      </Show>
+    </div>
+  );
+}

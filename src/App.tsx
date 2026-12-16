@@ -1,6 +1,8 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { api, blankEntry, type Entry } from './api';
 import { Transfer, type Format, type Source } from './Transfer';
+import { Generator } from './Generator';
+import { Checkbox, Input, Select, TextArea } from './ui';
 
 type Filter = { t: 'all' } | { t: 'otp' } | { t: 'fav' } | { t: 'login' } | { t: 'note' } | { t: 'folder'; v: string };
 
@@ -246,7 +248,7 @@ export default function App() {
           <section class="list">
             <div class="drag" data-tauri-drag-region />
             <div class="list-top">
-              <input class="search" type="search" placeholder="Search name, site, user, folder" value={query()} onInput={(e) => setQuery(e.currentTarget.value)} />
+              <Input class="search" type="search" aria-label="Search" placeholder="Search name, site, user, folder" value={query()} onChange={setQuery} />
               <button class="plus" title="New item" onClick={() => { setSelId(null); setDraft(blankEntry()); }}>+</button>
             </div>
             <div class="rows">
@@ -382,8 +384,19 @@ function Field(p: { label: string; value: string; mono?: boolean; onCopy?: () =>
   );
 }
 
+const KINDS = [{ value: 'login', label: 'Login' }, { value: 'note', label: 'Secure note' }];
+
 function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: () => void; onCancel: () => void }) {
   const up = <K extends keyof Entry>(k: K, v: Entry[K]) => p.set({ ...p.d, [k]: v });
+  // Generate opens the generator with a new password; pressed again it makes another one
+  const [gen, setGen] = createSignal(false);
+  const [tick, setTick] = createSignal(0);
+  let before = '';
+  const generate = () => {
+    if (gen()) return setTick(tick() + 1);
+    before = p.d.password;
+    setGen(true);
+  };
   return (
     <div class="card">
       <div class="head">
@@ -393,20 +406,21 @@ function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: (
           <button class="primary" disabled={p.busy} onClick={p.onSave}>Save</button>
         </div>
       </div>
-      <label class="in"><span>Type</span>
-        <select value={p.d.kind} onChange={(e) => up('kind', e.currentTarget.value as Entry['kind'])}>
-          <option value="login">Login</option><option value="note">Secure note</option>
-        </select>
-      </label>
-      <label class="in"><span>Name</span><input value={p.d.name} onInput={(e) => up('name', e.currentTarget.value)} autofocus /></label>
-      <label class="in"><span>Folder</span><input value={p.d.folder} onInput={(e) => up('folder', e.currentTarget.value)} /></label>
+      <Select label="Type" options={KINDS} value={p.d.kind} onChange={(v) => up('kind', v as Entry['kind'])} />
+      <Input label="Name" value={p.d.name} onChange={(v) => up('name', v)} autofocus />
+      <Input label="Folder" value={p.d.folder} onChange={(v) => up('folder', v)} />
       <Show when={p.d.kind === 'login'}>
-        <label class="in"><span>Username</span><input value={p.d.username} onInput={(e) => up('username', e.currentTarget.value)} autocomplete="off" /></label>
-        <label class="in"><span>Password</span><input class="mono" value={p.d.password} onInput={(e) => up('password', e.currentTarget.value)} autocomplete="off" spellcheck={false} /></label>
-        <label class="in"><span>Website</span><input value={p.d.url} onInput={(e) => up('url', e.currentTarget.value)} /></label>
-        <label class="in"><span>One-time secret or otpauth link</span><input class="mono" value={p.d.totp} onInput={(e) => up('totp', e.currentTarget.value)} spellcheck={false} /></label>
+        <Input label="Username" value={p.d.username} onChange={(v) => up('username', v)} />
+        <Input label="Password" mono value={p.d.password} onChange={(v) => up('password', v)}>
+          <button type="button" class="ghost" onClick={generate}>Generate</button>
+        </Input>
+        <Show when={gen()}>
+          <Generator tick={tick()} previous={before} current={p.d.password} onValue={(v) => up('password', v)} onRestore={() => up('password', before)} onDone={() => setGen(false)} />
+        </Show>
+        <Input label="Website" value={p.d.url} onChange={(v) => up('url', v)} />
+        <Input label="One-time secret or otpauth link" mono value={p.d.totp} onChange={(v) => up('totp', v)} />
       </Show>
-      <label class="in"><span>Notes</span><textarea rows="6" value={p.d.notes} onInput={(e) => up('notes', e.currentTarget.value)} /></label>
+      <TextArea label="Notes" rows={6} value={p.d.notes} onChange={(v) => up('notes', v)} />
     </div>
   );
 }
@@ -426,7 +440,7 @@ function Welcome(p: { created: boolean; recovery: string | null; busy: boolean; 
             <div class="wacts">
               <button class="ghost" onClick={() => p.onCopy(p.recovery ?? '')}>Copy key</button>
             </div>
-            <label class="chk"><input type="checkbox" checked={ok()} onChange={(e) => setOk(e.currentTarget.checked)} /> I stored the recovery key</label>
+            <Checkbox label="I stored the recovery key" checked={ok()} onChange={setOk} />
             <button class="primary wide" disabled={!ok()} onClick={p.onDone}>Open vault</button>
           </>
         }>

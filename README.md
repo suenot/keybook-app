@@ -23,6 +23,7 @@ Exchange logins, API keys, 2FA codes and secure notes, encrypted on your Mac. Th
 - **Two-factor codes built in.** Live TOTP codes with a countdown sit next to their login, or all together in one view.
 - **Agents need your fingerprint.** KeyBook ships an [MCP](https://modelcontextprotocol.io) server for Claude Code and other agents. They can look up names, but every password or code is released only after a Touch ID confirmation, each time.
 - **Import from anywhere, export when you leave.** Chrome, Edge, Brave, Firefox, Safari, Yandex, 1Password, Bitwarden, LastPass, KeePass, any CSV; 2FA from the Authenticator extension, Google Authenticator and Aegis. Importing the same file twice changes nothing.
+- **A new password, made to the site's rules.** Generate, next to the password field, makes random characters, a passphrase of words, a PIN or a key. You set the length and the characters, can leave out look-alikes, and see the strength in bits.
 - **Careful with the clipboard.** Passwords stay hidden until you ask. Copied values are cleared after 30 seconds.
 
 ## How your passwords are kept
@@ -88,6 +89,7 @@ Asking for the fingerprint when the key is read needs a Developer ID signature w
 |-------|-----------|
 | App shell and backend | [Tauri 2](https://tauri.app), Rust |
 | Interface | [SolidJS](https://www.solidjs.com), TypeScript, Vite, Bun |
+| Form controls | [Kobalte](https://kobalte.dev) primitives (the base of shadcn-solid), styled with the theme |
 | Vault logic, import, TOTP, MCP | [keybook-core](https://github.com/suenot/keybook-core) (Rust) |
 | Encryption | [age](https://age-encryption.org) (x25519) |
 | Secret storage format | [fnox](https://github.com/jdx/fnox), bundled as a sidecar |

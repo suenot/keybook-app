@@ -6,6 +6,8 @@ The built app bundles these third-party programs. They are not part of this repo
 - age, through the Rust crate "age" (https://github.com/str4d/rage), MIT or Apache-2.0.
 - Tauri (https://tauri.app), MIT or Apache-2.0.
 - SolidJS (https://www.solidjs.com), MIT.
+- Kobalte (https://kobalte.dev), MIT.
+- The EFF Large Wordlist (https://www.eff.org/dice), built into keybook-core for passphrases. Electronic Frontier Foundation, CC BY 3.0 US (https://creativecommons.org/licenses/by/3.0/us/).
 - The RustCrypto crates (https://github.com/RustCrypto), MIT or Apache-2.0.
 
 Dependency licenses are listed in Cargo.lock and bun.lock; check them with "cargo license" and "bun pm ls".

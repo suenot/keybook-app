@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-16
+
+### Added
+- Password generator. Generate, next to the password field, opens a panel with four kinds: characters (4 to 128, upper and lower case, digits, symbols, your own symbol set, look-alikes left out), words (3 to 16 words of the EFF list, separator, capitals, a digit), PIN (4 to 16 digits) and key (16 to 128 bytes as hex, base64url or base32). Every change makes a new value, the strength is shown in bits, the settings are remembered, and the previous password can be put back. Values come from keybook-core, from the OS secure random source.
+
+### Changed
+- Form controls are built on [Kobalte](https://kobalte.dev), the accessible primitives for SolidJS that shadcn-solid uses: the Type select, the text fields, notes, search, the recovery key checkbox and every generator control. Keyboard use and screen readers work the same in all of them; the look follows the theme.
+- Built against keybook-core 0.7.0: the bundled CLI has `keybook generate`, the MCP server has `generate_password`.
+
 ## [0.6.1] - 2026-12-15
 
 ### Changed
