@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
+import { t } from './i18n';
 
 export type Kind = 'login' | 'note';
 export interface Entry {
@@ -77,7 +78,7 @@ export const api = {
   clearSiteIcons: () => invoke<void>('clear_site_icons'),
   totpCodes: (items: { id: string; totp: string }[]) => invoke<OtpCode[]>('totp_codes', { items }),
   pickFile: async () => {
-    const p = await open({ multiple: false, filters: [{ name: 'Password export', extensions: ['csv', 'json', 'txt'] }] });
+    const p = await open({ multiple: false, filters: [{ name: t().transfer.fileKind, extensions: ['csv', 'json', 'txt'] }] });
     return typeof p === 'string' ? p : null;
   },
   pickSave: async (name: string) => {

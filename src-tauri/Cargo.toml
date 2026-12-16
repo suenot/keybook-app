@@ -1,6 +1,6 @@
 [package]
 name = "keybook-app"
-version = "0.14.0"
+version = "0.15.0"
 description = "KeyBook desktop app"
 license = "Unlicense"
 edition = "2024"

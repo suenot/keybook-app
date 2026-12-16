@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-16
+
+### Added
+- The interface in 12 languages: English, Русский, Українська, Deutsch, Français, Español, Italiano, Português (Brazil), Türkçe, 简体中文, 日本語 and 한국어.
+- Settings, Language: each language is listed in its own name with its flag (from logos.marketmaker.cc), so you can find yours whatever language is on screen. The switch is instant, with no restart.
+- The first start follows the macOS language order, and falls back to English when none of those languages is there. The choice is kept on this Mac.
+- Dates, numbers and plural forms follow the chosen language.
+
+### Known gaps
+- The Touch ID prompt line, the `keybook` command-line tool and the MCP server are still in English.
+
 ## [0.14.0] - 2026-12-16
 
 ### Added

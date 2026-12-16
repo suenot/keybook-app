@@ -2,16 +2,18 @@ import { Show, createEffect, createSignal, on, onMount } from 'solid-js';
 import { api, type Algorithm, type GenSpec, type Generated, type Recipe } from './api';
 import { Input, Segmented, SliderField, Switch, Toggles } from './ui';
 import { coinLogo } from './wallet';
+import { t } from './i18n';
+import type { Dict } from './i18n/en';
 
 const STORE = 'keybook.generator';
 const ORDER: Algorithm[] = ['random', 'passphrase', 'pin', 'key', 'rsa', 'seed'];
 // the tabs: RSA key pairs live under Key
 const TABS: Algorithm[] = ['random', 'passphrase', 'pin', 'key', 'seed'];
-const NAMES: Record<Algorithm, string> = { random: 'Characters', passphrase: 'Words', pin: 'PIN', key: 'Key', rsa: 'Key', seed: 'Wallet' };
 const PUBLIC_FORMATS = [{ value: 'pem', label: 'PEM' }, { value: 'openssh', label: 'OpenSSH' }];
 // key type value of random bytes; RSA types are their sizes
 const BYTES = 'bytes';
-const SEPARATORS: [string, string][] = [['-', '-'], ['.', '.'], ['_', '_'], [' ', 'Space'], ['', 'None']];
+// the label of a separator is itself, but for the space and none
+const SEPARATORS = ['-', '.', '_', ' ', ''];
 const ENCODINGS = ['hex', 'base64url', 'base32'] as const;
 // a toggle group item needs a non-empty value; this one stands for "no separator"
 const NONE = 'none';
@@ -37,8 +39,10 @@ const readSaved = (): Saved => {
 };
 
 /** Words for the entropy of a generated password, by bits. */
-export const strength = (bits: number) =>
-  bits < 40 ? { label: 'Weak', level: 'weak' } : bits < 64 ? { label: 'Fair', level: 'fair' } : bits < 100 ? { label: 'Strong', level: 'strong' } : { label: 'Very strong', level: 'strong' };
+export const strength = (bits: number) => {
+  const w = t().gen.strength;
+  return bits < 40 ? { label: w.weak, level: 'weak' } : bits < 64 ? { label: w.fair, level: 'fair' } : bits < 100 ? { label: w.strong, level: 'strong' } : { label: w.best, level: 'strong' };
+};
 
 /**
  * Generator panel under the password field. The value is made by keybook-core (OS secure random)
@@ -126,7 +130,10 @@ export function Generator(p: { tick: number; previous: string; current: string; 
   const setsOn = () => sets.filter(([k]) => flag(k)).length;
   const sw = strength;
 
-  const algOptions = TABS.map((a) => ({ value: a, label: NAMES[a] }));
+  const algOptions = () => TABS.map((a) => ({ value: a, label: t().gen.tabs[a as keyof Dict['gen']['tabs']] }));
+  const g = () => t().gen;
+  const presetText = (id: string) => (g().presets as Record<string, { name: string; note: string } | undefined>)[id];
+  const chainNote = (id: string, fallback: string) => (g().chains as Record<string, string | undefined>)[id] ?? fallback;
   // symbol sets: a ready one in one click; Custom opens the field and keeps its own set apart
   const [customOn, setCustomOn] = createSignal(false);
   const preset = () => spec()?.symbol_presets.find((s) => s.symbols === str('symbol_set'));
@@ -151,7 +158,10 @@ export function Generator(p: { tick: number; previous: string; current: string; 
   // coins whose first address is shown; kept in the order of the spec
   const chains = () => (cur()?.chains as string[] | undefined) ?? [];
   const setChains = (on: string[]) => set('chains', (spec()?.chains ?? []).map((c) => c.id).filter((id) => on.includes(id)));
-  const evmNote = () => (chains().includes('eth') ? spec()?.chains.find((c) => c.id === 'eth')?.note : undefined);
+  const evmNote = () => {
+    const eth = chains().includes('eth') ? spec()?.chains.find((c) => c.id === 'eth') : undefined;
+    return eth ? chainNote(eth.id, eth.note) : undefined;
+  };
 
   const setsValue = () => sets.filter(([k]) => flag(k)).map(([k]) => k as string);
   // several flags in one change, so a toggle group makes one new password, not four
@@ -170,8 +180,8 @@ export function Generator(p: { tick: number; previous: string; current: string; 
   return (
     <div class="gen">
       <div class="gen-top">
-        <Segmented label="Kind of password" options={algOptions} value={tab()} onChange={(v) => pick(v as Algorithm)} />
-        <button type="button" class="ghost" onClick={p.onDone}>Done</button>
+        <Segmented label={g().kind} options={algOptions()} value={tab()} onChange={(v) => pick(v as Algorithm)} />
+        <button type="button" class="ghost" onClick={p.onDone}>{t().common.done}</button>
       </div>
 
       <Show when={busy() && alg() === 'rsa'} fallback={
@@ -179,36 +189,36 @@ export function Generator(p: { tick: number; previous: string; current: string; 
         {(m) => (
           <div class="meter" data-level={sw(m().bits).level}>
             <div class="meter-bar"><i style={{ width: Math.min(100, (m().bits / 128) * 100) + '%' }} /></div>
-            <span class="meter-t">{sw(m().bits).label}, {Math.round(m().bits)} bits</span>
+            <span class="meter-t">{sw(m().bits).label}, {g().bits(Math.round(m().bits))}</span>
           </div>
         )}
       </Show>
       }>
         <div class="meter" aria-live="polite">
           <div class="meter-bar busy"><i /></div>
-          <span class="meter-t">Making an RSA {num('size')} key…</span>
+          <span class="meter-t">{g().makingRsa(num('size'))}</span>
         </div>
       </Show>
 
       <Show when={spec() && recipes()}>
         <Show when={alg() === 'random'}>
-          <SliderField label="Length" min={spec()!.random_length[0]} max={spec()!.random_length[1]} value={num('length')} onChange={(v) => set('length', v)} />
+          <SliderField label={g().length} min={spec()!.random_length[0]} max={spec()!.random_length[1]} value={num('length')} onChange={(v) => set('length', v)} />
           <div class="gr">
-            <span class="gl">Characters</span>
+            <span class="gl">{g().characters}</span>
             <Toggles
-              label="Characters"
+              label={g().characters}
               multiple
-              options={sets.map(([k, t]) => ({ value: k, label: t, mono: true, disabled: flag(k) && setsOn() === 1 }))}
+              options={sets.map(([k, s]) => ({ value: k, label: s, mono: true, disabled: flag(k) && setsOn() === 1 }))}
               value={setsValue()}
               onChange={setSets}
             />
           </div>
           <Show when={flag('symbols')}>
             <div class="gr">
-              <span class="gl">Symbols</span>
+              <span class="gl">{g().symbols}</span>
               <Toggles
-                label="Symbols"
-                options={[...spec()!.symbol_presets.map((s) => ({ value: s.id, label: s.name })), { value: CUSTOM, label: 'Custom' }]}
+                label={g().symbols}
+                options={[...spec()!.symbol_presets.map((s) => ({ value: s.id, label: presetText(s.id)?.name ?? s.name })), { value: CUSTOM, label: g().custom }]}
                 value={presetId()}
                 onChange={pickPreset}
               />
@@ -220,47 +230,47 @@ export function Generator(p: { tick: number; previous: string; current: string; 
                 fallback={
                   <div class="symset">
                     <span class="mono symset-chars">{preset()?.symbols}</span>
-                    <span class="gnote">{preset()?.note}</span>
+                    <span class="gnote">{preset() && (presetText(preset()!.id)?.note ?? preset()!.note)}</span>
                   </div>
                 }
               >
-                <Input aria-label="Custom symbols" mono class="gr-input" value={str('symbol_set')} onChange={editCustom} />
+                <Input aria-label={g().customSymbols} mono class="gr-input" value={str('symbol_set')} onChange={editCustom} />
               </Show>
             </div>
           </Show>
           <Switch
-            label={<>Leave out look-alikes <span class="mono dim">{spec()!.ambiguous.split('').join(' ')}</span></>}
+            label={<>{g().lookalikes} <span class="mono dim">{spec()!.ambiguous.split('').join(' ')}</span></>}
             checked={flag('avoid_ambiguous')}
             onChange={(v) => set('avoid_ambiguous', v)}
           />
         </Show>
 
         <Show when={alg() === 'passphrase'}>
-          <SliderField label="Words" min={spec()!.passphrase_words[0]} max={spec()!.passphrase_words[1]} value={num('words')} onChange={(v) => set('words', v)} />
+          <SliderField label={g().words} min={spec()!.passphrase_words[0]} max={spec()!.passphrase_words[1]} value={num('words')} onChange={(v) => set('words', v)} />
           <div class="gr">
-            <span class="gl">Separator</span>
+            <span class="gl">{g().separator}</span>
             <Toggles
-              label="Separator"
-              options={SEPARATORS.map(([s, t]) => ({ value: s === '' ? NONE : s, label: t, mono: s.trim() !== '' }))}
+              label={g().separator}
+              options={SEPARATORS.map((s) => ({ value: s === '' ? NONE : s, label: s === ' ' ? g().space : s === '' ? g().none : s, mono: s.trim() !== '' }))}
               value={str('separator') === '' ? NONE : str('separator')}
               onChange={(v) => set('separator', v === NONE ? '' : v)}
             />
           </div>
-          <Switch label="Capital first letters" checked={flag('capitalize')} onChange={(v) => set('capitalize', v)} />
-          <Switch label="Add a digit" checked={flag('digit')} onChange={(v) => set('digit', v)} />
-          <p class="gnote">Words from the EFF list of 7,776.</p>
+          <Switch label={g().capitalize} checked={flag('capitalize')} onChange={(v) => set('capitalize', v)} />
+          <Switch label={g().digit} checked={flag('digit')} onChange={(v) => set('digit', v)} />
+          <p class="gnote">{g().eff}</p>
         </Show>
 
         <Show when={alg() === 'pin'}>
-          <SliderField label="Digits" min={spec()!.pin_length[0]} max={spec()!.pin_length[1]} value={num('length')} onChange={(v) => set('length', v)} />
+          <SliderField label={g().digits} min={spec()!.pin_length[0]} max={spec()!.pin_length[1]} value={num('length')} onChange={(v) => set('length', v)} />
         </Show>
 
         <Show when={tab() === 'key'}>
           <div class="gr">
-            <span class="gl">Type</span>
+            <span class="gl">{g().type}</span>
             <Toggles
-              label="Key type"
-              options={[{ value: BYTES, label: 'Random' }, ...spec()!.rsa_sizes.map((s) => ({ value: String(s), label: 'RSA ' + s }))]}
+              label={g().keyType}
+              options={[{ value: BYTES, label: g().random }, ...spec()!.rsa_sizes.map((s) => ({ value: String(s), label: 'RSA ' + s }))]}
               value={keyType()}
               onChange={pickKeyType}
             />
@@ -269,43 +279,43 @@ export function Generator(p: { tick: number; previous: string; current: string; 
 
         <Show when={alg() === 'rsa'}>
           <div class="gr">
-            <span class="gl">Public key</span>
-            <Toggles label="Public key format" options={PUBLIC_FORMATS} value={str('public_format')} onChange={(v) => set('public_format', v)} />
+            <span class="gl">{g().publicKey}</span>
+            <Toggles label={g().publicFormat} options={PUBLIC_FORMATS} value={str('public_format')} onChange={(v) => set('public_format', v)} />
           </div>
-          <p class="gnote">The private key goes into the password field, the public key into its own field below.</p>
+          <p class="gnote">{g().rsaNote}</p>
         </Show>
 
         <Show when={alg() === 'seed'}>
           <div class="gr">
-            <span class="gl">Words</span>
-            <Toggles label="Words" options={spec()!.seed_words.map((n) => ({ value: String(n), label: String(n) }))} value={String(num('words'))} onChange={(v) => set('words', Number(v))} />
+            <span class="gl">{g().words}</span>
+            <Toggles label={g().words} options={spec()!.seed_words.map((n) => ({ value: String(n), label: String(n) }))} value={String(num('words'))} onChange={(v) => set('words', Number(v))} />
           </div>
           <div class="gr">
-            <span class="gl">Coins</span>
+            <span class="gl">{g().coins}</span>
             <Toggles
-              label="Coins"
+              label={g().coins}
               multiple
-              options={spec()!.chains.map((c) => ({ value: c.id, label: c.ticker, icon: coinLogo(c.ticker), title: `${c.name}, ${c.path}. ${c.note}` }))}
+              options={spec()!.chains.map((c) => ({ value: c.id, label: c.ticker, icon: coinLogo(c.ticker), title: `${c.name}, ${c.path}. ${chainNote(c.id, c.note)}` }))}
               value={chains()}
               onChange={setChains}
             />
           </div>
-          <p class="gnote">The phrase goes into the password field, the addresses into the field below. Enter the phrase in any wallet app to open the same addresses; no extra passphrase is set.</p>
+          <p class="gnote">{g().seedNote}</p>
           <Show when={evmNote()}><p class="gnote">ETH: {evmNote()}</p></Show>
         </Show>
 
         <Show when={alg() === 'key'}>
-          <SliderField label="Bytes" min={spec()!.key_bytes[0]} max={spec()!.key_bytes[1]} step={8} value={num('bytes')} onChange={(v) => set('bytes', v)} />
+          <SliderField label={g().bytes} min={spec()!.key_bytes[0]} max={spec()!.key_bytes[1]} step={8} value={num('bytes')} onChange={(v) => set('bytes', v)} />
           <div class="gr">
-            <span class="gl">Format</span>
-            <Toggles label="Format" options={ENCODINGS.map((e) => ({ value: e, label: e, mono: true }))} value={str('encoding')} onChange={(v) => set('encoding', v)} />
+            <span class="gl">{g().format}</span>
+            <Toggles label={g().format} options={ENCODINGS.map((e) => ({ value: e, label: e, mono: true }))} value={str('encoding')} onChange={(v) => set('encoding', v)} />
           </div>
         </Show>
       </Show>
 
       <Show when={error()}><p class="gerr">{error()}</p></Show>
       <Show when={p.previous && p.current !== p.previous}>
-        <button type="button" class="linkish" onClick={p.onRestore}>Put back the previous password</button>
+        <button type="button" class="linkish" onClick={p.onRestore}>{g().restore}</button>
       </Show>
     </div>
   );

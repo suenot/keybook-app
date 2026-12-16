@@ -6,6 +6,7 @@ import { Settings } from './Settings';
 import { Checkbox, Input, PlusButton, Select, TextArea } from './ui';
 import { coinLogo, parseAddresses } from './wallet';
 import { iconFor, want } from './icons';
+import { errText, lang, t } from './i18n';
 
 type Filter = { t: 'all' } | { t: 'otp' } | { t: 'fav' } | { t: 'login' } | { t: 'note' } | { t: 'folder'; v: string };
 
@@ -76,7 +77,7 @@ export default function App() {
       await reload();
       setLocked(false);
     } catch (e) {
-      setLockMsg(String(e));
+      setLockMsg(errText(e));
     }
     setUnlocking(false);
   };
@@ -91,7 +92,7 @@ export default function App() {
       setUnlocking(false);
       return true;
     } catch (e) {
-      setLockMsg(String(e));
+      setLockMsg(errText(e));
       setUnlocking(false);
       return false;
     }
@@ -111,7 +112,7 @@ export default function App() {
         if (s.plain_file && !locked()) openSettings();
       }
     } catch (e) {
-      say(String(e));
+      say(errText(e));
     }
     setReady(true);
   });
@@ -178,7 +179,7 @@ export default function App() {
   const copy = async (value: string, what: string) => {
     if (!value) return;
     await navigator.clipboard.writeText(value);
-    say(what + ' copied, clears in 30s');
+    say(t().toast.copied(what));
     window.setTimeout(async () => {
       try {
         if ((await navigator.clipboard.readText()) === value) await navigator.clipboard.writeText('');
@@ -193,7 +194,7 @@ export default function App() {
     try {
       setKeyStore(await api.keyStore());
     } catch (e) {
-      say(String(e));
+      say(errText(e));
     }
   };
 
@@ -217,14 +218,14 @@ export default function App() {
     try {
       setKeyStore(await atLeast(api.moveKey(to, password)));
       setNeedsPassword(to === 'file');
-      say(to === 'file' ? 'The key is in a file locked with your password. macOS will not ask for it again.' : 'The key is back in the Keychain.');
+      say(to === 'file' ? t().toast.keyInFile : t().toast.keyInKeychain);
       setBusy(false);
       return null;
     } catch (e) {
       setToast('');
       setKeyStore(await api.keyStore().catch(() => keyStore()));
       setBusy(false);
-      return String(e);
+      return errText(e);
     }
   };
 
@@ -232,12 +233,12 @@ export default function App() {
     setBusy(true);
     try {
       await atLeast(api.changeKeyPassword(current, next));
-      say('Password changed.');
+      say(t().toast.passwordChanged);
       setBusy(false);
       return null;
     } catch (e) {
       setBusy(false);
-      return String(e);
+      return errText(e);
     }
   };
 
@@ -247,7 +248,7 @@ export default function App() {
       setRecovery(await api.init());
       setInitialized(true);
     } catch (e) {
-      say(String(e));
+      say(errText(e));
     }
     setBusy(false);
   };
@@ -260,14 +261,15 @@ export default function App() {
       const r = await api.importFile(path);
       await reload();
       setTransfer(null);
-      const parts = [r.imported + ' added'];
-      if (r.merged_2fa) parts.push(r.merged_2fa + ' 2FA attached to logins');
-      if (r.already_in_vault) parts.push(r.already_in_vault + ' already there');
-      if (r.duplicates) parts.push(r.duplicates + ' duplicates in the file');
-      if (r.skipped) parts.push(r.skipped + ' skipped');
+      const w = t().imported;
+      const parts = [w.added(r.imported)];
+      if (r.merged_2fa) parts.push(w.merged2fa(r.merged_2fa));
+      if (r.already_in_vault) parts.push(w.already(r.already_in_vault));
+      if (r.duplicates) parts.push(w.duplicates(r.duplicates));
+      if (r.skipped) parts.push(w.skipped(r.skipped));
       say(r.source + ': ' + parts.join(', '));
     } catch (e) {
-      say(String(e));
+      say(errText(e));
     }
     setBusy(false);
   };
@@ -276,13 +278,13 @@ export default function App() {
     const path = await api.pickSave(f.file);
     if (!path) return;
     setBusy(true);
-    say('Confirm with Touch ID…');
+    say(t().toast.touchId);
     try {
       const n = await api.exportVault(f.id, path);
       setTransfer(null);
-      say('Exported ' + n + ' items. The file is plain text: delete it when done.');
+      say(t().toast.exported(n));
     } catch (e) {
-      say(String(e));
+      say(errText(e));
     }
     setBusy(false);
   };
@@ -290,7 +292,7 @@ export default function App() {
   const save = async () => {
     const d = draft();
     if (!d) return;
-    if (!d.name.trim()) return say('Name is required');
+    if (!d.name.trim()) return say(t().toast.nameRequired);
     setBusy(true);
     try {
       const saved = await api.save(d);
@@ -299,7 +301,7 @@ export default function App() {
       setDraft(null);
       savedAt = Date.now();
     } catch (e) {
-      say(String(e));
+      say(errText(e));
     }
     setBusy(false);
   };
@@ -353,19 +355,19 @@ export default function App() {
   return (
     <Show when={ready()} fallback={<div class="boot" />}>
       <Show when={!(initialized() && locked() && !recovery())} fallback={<Locked version={version()} busy={unlocking()} msg={lockMsg()} password={needsPassword()} onUnlock={unlock} onPassword={unlockWithPassword} />}>
-      <Show when={initialized() && !recovery()} fallback={<Welcome created={!!recovery()} recovery={recovery()} busy={busy()} onCreate={createVault} onDone={() => { setRecovery(null); reload(); }} onCopy={(v) => copy(v, 'Recovery key')} />}>
+      <Show when={initialized() && !recovery()} fallback={<Welcome created={!!recovery()} recovery={recovery()} busy={busy()} onCreate={createVault} onDone={() => { setRecovery(null); reload(); }} onCopy={(v) => copy(v, t().welcome.recoveryKey)} />}>
         <div class="app">
           <aside class="side">
             <div class="drag" data-tauri-drag-region />
             <div class="brand" data-tauri-drag-region><img src="/logo.svg" alt="" /> <span>KeyBook</span> <span class="brand-ver">v{version()}</span></div>
             <nav>
-              <NavItem label="All items" n={counts().all} active={filter().t === 'all'} on={() => setFilter({ t: 'all' })} />
-              <NavItem label="Favorites" n={counts().fav} active={filter().t === 'fav'} on={() => setFilter({ t: 'fav' })} />
-              <NavItem label="Two-factor codes" n={counts().otp} active={filter().t === 'otp'} on={() => setFilter({ t: 'otp' })} />
-              <NavItem label="Logins" n={counts().login} active={filter().t === 'login'} on={() => setFilter({ t: 'login' })} />
-              <NavItem label="Secure notes" n={counts().note} active={filter().t === 'note'} on={() => setFilter({ t: 'note' })} />
+              <NavItem label={t().nav.all} n={counts().all} active={filter().t === 'all'} on={() => setFilter({ t: 'all' })} />
+              <NavItem label={t().nav.fav} n={counts().fav} active={filter().t === 'fav'} on={() => setFilter({ t: 'fav' })} />
+              <NavItem label={t().nav.otp} n={counts().otp} active={filter().t === 'otp'} on={() => setFilter({ t: 'otp' })} />
+              <NavItem label={t().nav.login} n={counts().login} active={filter().t === 'login'} on={() => setFilter({ t: 'login' })} />
+              <NavItem label={t().nav.note} n={counts().note} active={filter().t === 'note'} on={() => setFilter({ t: 'note' })} />
               <Show when={folders().length}>
-                <div class="nav-h">Folders</div>
+                <div class="nav-h">{t().nav.folders}</div>
                 <For each={folders()}>
                   {([name, n]) => {
                     return <NavItem label={name} n={n} active={filter().t === 'folder' && (filter() as { v: string }).v === name} on={() => setFilter({ t: 'folder', v: name })} />;
@@ -374,25 +376,25 @@ export default function App() {
               </Show>
             </nav>
             <div class="side-foot">
-              <button class="ghost" disabled={busy()} onClick={() => setTransfer('import')}>Import…</button>
-              <button class="ghost" disabled={busy()} onClick={() => setTransfer('export')}>Export…</button>
-              <button class="ghost" disabled={busy()} onClick={openSettings}>Settings…</button>            </div>
+              <button class="ghost" disabled={busy()} onClick={() => setTransfer('import')}>{t().nav.import}</button>
+              <button class="ghost" disabled={busy()} onClick={() => setTransfer('export')}>{t().nav.export}</button>
+              <button class="ghost" disabled={busy()} onClick={openSettings}>{t().nav.settings}</button>            </div>
           </aside>
 
           <section class="list">
             <div class="drag" data-tauri-drag-region />
             <div class="list-top">
-              <Input class="search" type="search" aria-label="Search" placeholder="Search name, site, user, folder" value={query()} onChange={setQuery} />
-              <PlusButton class="plus" title="New item" onClick={() => { setSelId(null); setDraft(blankEntry()); }} />
+              <Input class="search" type="search" aria-label={t().list.search} placeholder={t().list.searchHint} value={query()} onChange={setQuery} />
+              <PlusButton class="plus" title={t().list.newItem} onClick={() => { setSelId(null); setDraft(blankEntry()); }} />
             </div>
             <div class="rows">
-              <For each={visible()} fallback={<div class="empty">Nothing here yet</div>}>
+              <For each={visible()} fallback={<div class="empty">{t().list.empty}</div>}>
                 {(e) => (
                   <button class="row" classList={{ on: selId() === e.id && !draft() }} onClick={() => { setDraft(null); setSelId(e.id); }}>
                     <Av e={e} />
                     <span class="rt">
-                      <span class="rn">{e.name || '(no name)'}</span>
-                      <span class="rs">{e.kind === 'note' ? 'Secure note' : e.username || e.url}</span>
+                      <span class="rn">{e.name || t().list.noName}</span>
+                      <span class="rs">{e.kind === 'note' ? t().list.secureNote : e.username || e.url}</span>
                     </span>
                     <Show when={filter().t === 'otp' && liveFor(e)}>
                       {(l) => <span class="rc" classList={{ low: l().remaining <= 5 }}>{fmtCode(l().code)}</span>}
@@ -402,13 +404,13 @@ export default function App() {
                 )}
               </For>
             </div>
-            <div class="list-foot">{visible().length} of {entries().length}</div>
+            <div class="list-foot">{t().list.shown(visible().length, entries().length)}</div>
           </section>
 
           <main class="detail">
             <div class="drag" data-tauri-drag-region />
             <Show when={draft()} fallback={
-              <Show when={selected()} fallback={<div class="empty big">Select an item</div>}>
+              <Show when={selected()} fallback={<div class="empty big">{t().list.pick}</div>}>
                 {(e) => <Detail e={e()} live={liveFor(e())} onCopy={copy} onEdit={() => setDraft({ ...e() })} onDelete={() => remove(e())} onFav={() => toggleFav(e())} />}
               </Show>
             }>
@@ -456,17 +458,17 @@ function Locked(p: { version: string; busy: boolean; msg: string; password: bool
           when={p.password}
           fallback={
             <>
-              <p>{p.busy ? 'Touch the fingerprint sensor.' : 'The vault is locked.'}</p>
+              <p>{p.busy ? t().lock.touch : t().lock.locked}</p>
               <Show when={p.msg}><p class="lockerr">{p.msg}</p></Show>
-              <button class="primary wide" disabled={p.busy} onClick={p.onUnlock}>Unlock with fingerprint</button>
+              <button class="primary wide" disabled={p.busy} onClick={p.onUnlock}>{t().lock.fingerprint}</button>
             </>
           }
         >
           <form class="wform" onSubmit={submit}>
-            <p>{p.busy ? 'Checking the password…' : 'Enter your KeyBook password.'}</p>
-            <Input type="password" aria-label="KeyBook password" value={pw()} onChange={setPw} autofocus />
+            <p>{p.busy ? t().lock.checking : t().lock.enter}</p>
+            <Input type="password" aria-label={t().lock.passwordLabel} value={pw()} onChange={setPw} autofocus />
             <Show when={p.msg}><p class="lockerr" role="alert">{p.msg}</p></Show>
-            <button type="submit" class="primary wide" disabled={p.busy || !pw()}>Unlock</button>
+            <button type="submit" class="primary wide" disabled={p.busy || !pw()}>{t().lock.unlock}</button>
           </form>
         </Show>
         <Show when={p.version}><span class="ver">v{p.version}</span></Show>
@@ -506,7 +508,7 @@ function DeleteBar(p: {
 }) {
   return (
     <Show when={p.asking || p.undoable || p.left > 0}>
-      <div class="delbar" role={p.asking ? 'alertdialog' : 'status'} aria-label="Delete">
+      <div class="delbar" role={p.asking ? 'alertdialog' : 'status'} aria-label={t().common.delete}>
         <Show
           when={p.asking}
           fallback={
@@ -514,15 +516,15 @@ function DeleteBar(p: {
               <Show when={p.undoable}>
                 {(u) => (
                   <div class="delbar-row">
-                    <span class="delbar-t">"{u().name}" deleted</span>
-                    <button class="ghost" onClick={p.onUndo}>Undo</button>
+                    <span class="delbar-t">{t().del.deleted(u().name)}</span>
+                    <button class="ghost" onClick={p.onUndo}>{t().del.undo}</button>
                   </div>
                 )}
               </Show>
               <Show when={p.left > 0}>
                 <div class="delbar-row quiet">
-                  <span class="delbar-t">Deleting without asking, {mmss(p.left)} left</span>
-                  <button class="ghost" onClick={p.onAskAgain}>Ask again</button>
+                  <span class="delbar-t">{t().del.quiet(mmss(p.left))}</span>
+                  <button class="ghost" onClick={p.onAskAgain}>{t().del.askAgain}</button>
                 </div>
               </Show>
             </>
@@ -530,11 +532,11 @@ function DeleteBar(p: {
         >
           {(a) => (
             <div class="delbar-row">
-              <span class="delbar-t">Delete "{a().name}"?</span>
+              <span class="delbar-t">{t().del.ask(a().name)}</span>
               <div class="delbar-acts">
-                <button class="linkish" onClick={() => p.onDeleteNoAsk(a())}>Delete, and don't ask for 5 min</button>
-                <button class="ghost" onClick={p.onCancel}>Cancel</button>
-                <button class="ghost danger-strong" onClick={() => p.onDelete(a())}>Delete</button>
+                <button class="linkish" onClick={() => p.onDeleteNoAsk(a())}>{t().del.noAsk}</button>
+                <button class="ghost" onClick={p.onCancel}>{t().common.cancel}</button>
+                <button class="ghost danger-strong" onClick={() => p.onDelete(a())}>{t().common.delete}</button>
               </div>
             </div>
           )}
@@ -565,7 +567,7 @@ function Detail(p: { e: Entry; live: { code: string; period: number; remaining: 
     if (last !== p.e.id) { last = p.e.id; setShow(false); }
     return show();
   };
-  const updated = () => (p.e.updated_us ? new Date(p.e.updated_us / 1000).toLocaleString() : '');
+  const updated = () => (p.e.updated_us ? new Date(p.e.updated_us / 1000).toLocaleString(lang()) : '');
   // a wallet: the password is its recovery phrase, public_key its addresses
   const wallet = createMemo(() => parseAddresses(p.e.public_key));
   return (
@@ -574,31 +576,31 @@ function Detail(p: { e: Entry; live: { code: string; period: number; remaining: 
         <Av e={p.e} lg />
         <div class="ht">
           <h1>{p.e.name}</h1>
-          <div class="sub">{p.e.folder || 'No folder'}{p.e.kind === 'note' ? ' · Secure note' : ''}</div>
+          <div class="sub">{p.e.folder || t().item.noFolder}{p.e.kind === 'note' ? ' · ' + t().list.secureNote : ''}</div>
         </div>
         <div class="acts">
-          <button class="ghost" onClick={p.onFav}>{p.e.favorite ? '★ Favorite' : '☆ Favorite'}</button>
-          <button class="ghost" onClick={p.onEdit}>Edit</button>
-          <button class="ghost danger" onClick={p.onDelete}>Delete</button>
+          <button class="ghost" onClick={p.onFav}>{(p.e.favorite ? '★ ' : '☆ ') + t().item.favorite}</button>
+          <button class="ghost" onClick={p.onEdit}>{t().common.edit}</button>
+          <button class="ghost danger" onClick={p.onDelete}>{t().common.delete}</button>
         </div>
       </div>
       <Show when={p.e.kind === 'login'}>
-        <Field label="Username" value={p.e.username} onCopy={() => p.onCopy(p.e.username, 'Username')} />
+        <Field label={t().item.username} value={p.e.username} onCopy={() => p.onCopy(p.e.username, t().item.username)} />
         <Show
           when={wallet() && p.e.password}
           fallback={
             <Field
-              label={isPrivateKey(p.e.password) ? 'Private key' : 'Password'}
+              label={isPrivateKey(p.e.password) ? t().item.privateKey : t().item.password}
               value={visible() ? p.e.password : p.e.password ? '••••••••••••' : ''}
               mono
               block={visible() && p.e.password.includes('\n')}
-              onCopy={() => p.onCopy(p.e.password, isPrivateKey(p.e.password) ? 'Private key' : 'Password')}
-              extra={<button class="mini" onClick={() => setShow(!show())}>{show() ? 'Hide' : 'Show'}</button>}
+              onCopy={() => p.onCopy(p.e.password, isPrivateKey(p.e.password) ? t().item.privateKey : t().item.password)}
+              extra={<button class="mini" onClick={() => setShow(!show())}>{show() ? t().common.hide : t().common.show}</button>}
             />
           }
         >
           <div class="f">
-            <div class="fl">Recovery phrase</div>
+            <div class="fl">{t().item.phrase}</div>
             <div class="fv top">
               {/* numbered like a wallet app shows it, so it can be written down on paper */}
               <Show when={visible()} fallback={<span class="val mono">••••••••••••</span>}>
@@ -606,50 +608,50 @@ function Detail(p: { e: Entry; live: { code: string; period: number; remaining: 
                   <For each={p.e.password.trim().split(/\s+/)}>{(w, i) => <li><span class="wn">{i() + 1}</span>{w}</li>}</For>
                 </ol>
               </Show>
-              <button class="mini" onClick={() => setShow(!show())}>{show() ? 'Hide' : 'Show'}</button>
-              <button class="mini" onClick={() => p.onCopy(p.e.password, 'Recovery phrase')}>Copy</button>
+              <button class="mini" onClick={() => setShow(!show())}>{show() ? t().common.hide : t().common.show}</button>
+              <button class="mini" onClick={() => p.onCopy(p.e.password, t().item.phrase)}>{t().common.copy}</button>
             </div>
           </div>
         </Show>
-        <Show when={wallet()} fallback={<Field label="Public key" value={p.e.public_key} mono block onCopy={() => p.onCopy(p.e.public_key, 'Public key')} />}>
+        <Show when={wallet()} fallback={<Field label={t().item.publicKey} value={p.e.public_key} mono block onCopy={() => p.onCopy(p.e.public_key, t().item.publicKey)} />}>
           {(list) => (
             <div class="f">
-              <div class="fl">Addresses</div>
+              <div class="fl">{t().item.addresses}</div>
               <For each={list()}>
                 {(a) => (
                   <div class="fv addr">
                     <img class="coin" src={coinLogo(a.ticker)} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
                     <span class="addr-t">{a.ticker}</span>
                     <span class="val mono">{a.address}</span>
-                    <button class="mini" onClick={() => p.onCopy(a.address, a.ticker + ' address')}>Copy</button>
+                    <button class="mini" onClick={() => p.onCopy(a.address, t().item.address(a.ticker))}>{t().common.copy}</button>
                   </div>
                 )}
               </For>
             </div>
           )}
         </Show>
-        <Field label="Website" value={p.e.url} />
+        <Field label={t().item.website} value={p.e.url} />
         <Show when={p.e.totp}>
           <div class="f">
-            <div class="fl">One-time code</div>
-            <Show when={p.live} fallback={<div class="val">Cannot read this secret</div>}>
+            <div class="fl">{t().item.otp}</div>
+            <Show when={p.live} fallback={<div class="val">{t().item.otpBad}</div>}>
               {(l) => (
                 <div class="otp">
                   <span class="otp-code" classList={{ low: l().remaining <= 5 }}>{fmtCode(l().code)}</span>
-                  <span class="otp-left">{l().remaining}s</span>
-                  <button class="mini" onClick={() => p.onCopy(l().code, 'Code')}>Copy</button>
+                  <span class="otp-left">{t().item.seconds(l().remaining)}</span>
+                  <button class="mini" onClick={() => p.onCopy(l().code, t().item.code)}>{t().common.copy}</button>
                   <div class="otp-bar"><i style={{ width: Math.min(100, (l().remaining / l().period) * 100) + '%' }} /></div>
                 </div>
               )}
             </Show>
           </div>
-          <Field label="One-time secret" value={visible() ? p.e.totp : '••••••••'} mono onCopy={() => p.onCopy(p.e.totp, 'One-time secret')} />
+          <Field label={t().item.otpSecret} value={visible() ? p.e.totp : '••••••••'} mono onCopy={() => p.onCopy(p.e.totp, t().item.otpSecret)} />
         </Show>
       </Show>
       <Show when={p.e.notes}>
-        <div class="f"><div class="fl">Notes</div><pre class="notes">{p.e.notes}</pre></div>
+        <div class="f"><div class="fl">{t().item.notes}</div><pre class="notes">{p.e.notes}</pre></div>
       </Show>
-      <div class="meta">Updated {updated()}</div>
+      <div class="meta">{t().item.updated(updated())}</div>
     </div>
   );
 }
@@ -664,14 +666,14 @@ function Field(p: { label: string; value: string; mono?: boolean; block?: boolea
             <pre class="val keytext" classList={{ mono: p.mono }}>{p.value}</pre>
           </Show>
           {p.extra}
-          <Show when={p.onCopy}><button class="mini" onClick={p.onCopy}>Copy</button></Show>
+          <Show when={p.onCopy}><button class="mini" onClick={p.onCopy}>{t().common.copy}</button></Show>
         </div>
       </div>
     </Show>
   );
 }
 
-const KINDS = [{ value: 'login', label: 'Login' }, { value: 'note', label: 'Secure note' }];
+const kinds = () => [{ value: 'login', label: t().editor.login }, { value: 'note', label: t().editor.note }];
 
 function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: () => void; onCancel: () => void }) {
   const up = <K extends keyof Entry>(k: K, v: Entry[K]) => p.set({ ...p.d, [k]: v });
@@ -688,29 +690,29 @@ function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: (
     beforePub = p.d.public_key;
     setGen(true);
   };
-  const genButton = () => <button type="button" class="ghost" onClick={generate}>Generate</button>;
+  const genButton = () => <button type="button" class="ghost" onClick={generate}>{t().editor.generate}</button>;
   const isKey = () => isPrivateKey(p.d.password);
   const isWallet = () => parseAddresses(p.d.public_key) !== null;
   return (
     <div class="card">
       <div class="head">
-        <div class="ht"><h1>{p.d.id ? 'Edit item' : 'New item'}</h1></div>
+        <div class="ht"><h1>{p.d.id ? t().editor.edit : t().editor.new}</h1></div>
         <div class="acts">
-          <button class="ghost" onClick={p.onCancel}>Cancel</button>
-          <button class="primary" disabled={p.busy} onClick={p.onSave}>Save</button>
+          <button class="ghost" onClick={p.onCancel}>{t().common.cancel}</button>
+          <button class="primary" disabled={p.busy} onClick={p.onSave}>{t().common.save}</button>
         </div>
       </div>
-      <Select label="Type" options={KINDS} value={p.d.kind} onChange={(v) => up('kind', v as Entry['kind'])} />
-      <Input label="Name" value={p.d.name} onChange={(v) => up('name', v)} autofocus />
-      <Input label="Folder" value={p.d.folder} onChange={(v) => up('folder', v)} />
+      <Select label={t().editor.type} options={kinds()} value={p.d.kind} onChange={(v) => up('kind', v as Entry['kind'])} />
+      <Input label={t().editor.name} value={p.d.name} onChange={(v) => up('name', v)} autofocus />
+      <Input label={t().editor.folder} value={p.d.folder} onChange={(v) => up('folder', v)} />
       <Show when={p.d.kind === 'login'}>
-        <Input label="Username" value={p.d.username} onChange={(v) => up('username', v)} />
+        <Input label={t().item.username} value={p.d.username} onChange={(v) => up('username', v)} />
         {/* a key has line breaks, which a one-line field would drop */}
         <Show
           when={p.d.password.includes('\n') || isWallet()}
-          fallback={<Input label="Password" mono value={p.d.password} onChange={(v) => up('password', v)} onMultilinePaste={(t) => up('password', t)}>{genButton()}</Input>}
+          fallback={<Input label={t().item.password} mono value={p.d.password} onChange={(v) => up('password', v)} onMultilinePaste={(v) => up('password', v)}>{genButton()}</Input>}
         >
-          <TextArea label={isKey() ? 'Private key' : isWallet() ? 'Recovery phrase' : 'Password'} mono class="keytext" rows={isWallet() ? 3 : 4} value={p.d.password} onChange={(v) => up('password', v)}>{genButton()}</TextArea>
+          <TextArea label={isKey() ? t().item.privateKey : isWallet() ? t().item.phrase : t().item.password} mono class="keytext" rows={isWallet() ? 3 : 4} value={p.d.password} onChange={(v) => up('password', v)}>{genButton()}</TextArea>
         </Show>
         <Show when={gen()}>
           <Generator
@@ -726,12 +728,12 @@ function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: (
           />
         </Show>
         <Show when={pubShown() || p.d.public_key || isKey()}>
-          <TextArea label={isWallet() ? 'Addresses' : 'Public key'} mono class="keytext" rows={3} value={p.d.public_key} onChange={(v) => { setPubShown(true); up('public_key', v); }} />
+          <TextArea label={isWallet() ? t().item.addresses : t().item.publicKey} mono class="keytext" rows={3} value={p.d.public_key} onChange={(v) => { setPubShown(true); up('public_key', v); }} />
         </Show>
-        <Input label="Website" value={p.d.url} onChange={(v) => up('url', v)} />
-        <Input label="One-time secret or otpauth link" mono value={p.d.totp} onChange={(v) => up('totp', v)} />
+        <Input label={t().item.website} value={p.d.url} onChange={(v) => up('url', v)} />
+        <Input label={t().editor.totp} mono value={p.d.totp} onChange={(v) => up('totp', v)} />
       </Show>
-      <TextArea label="Notes" rows={6} value={p.d.notes} onChange={(v) => up('notes', v)} />
+      <TextArea label={t().item.notes} rows={6} value={p.d.notes} onChange={(v) => up('notes', v)} />
     </div>
   );
 }
@@ -746,17 +748,17 @@ function Welcome(p: { created: boolean; recovery: string | null; busy: boolean; 
         <h1>KeyBook</h1>
         <Show when={!p.created} fallback={
           <>
-            <p>Your vault is created. This recovery key is the only way back in if the stored key is lost. Store it offline. It is shown once.</p>
+            <p>{t().welcome.created}</p>
             <pre class="rk">{p.recovery}</pre>
             <div class="wacts">
-              <button class="ghost" onClick={() => p.onCopy(p.recovery ?? '')}>Copy key</button>
+              <button class="ghost" onClick={() => p.onCopy(p.recovery ?? '')}>{t().welcome.copyKey}</button>
             </div>
-            <Checkbox label="I stored the recovery key" checked={ok()} onChange={setOk} />
-            <button class="primary wide" disabled={!ok()} onClick={p.onDone}>Open vault</button>
+            <Checkbox label={t().welcome.stored} checked={ok()} onChange={setOk} />
+            <button class="primary wide" disabled={!ok()} onClick={p.onDone}>{t().welcome.open}</button>
           </>
         }>
-          <p>Passwords and secrets for traders. Everything is encrypted with age; the key stays in your macOS Keychain.</p>
-          <button class="primary wide" disabled={p.busy} onClick={p.onCreate}>Create vault</button>
+          <p>{t().welcome.intro}</p>
+          <button class="primary wide" disabled={p.busy} onClick={p.onCreate}>{t().welcome.create}</button>
         </Show>
       </div>
     </div>

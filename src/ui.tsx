@@ -79,7 +79,12 @@ export function TextArea(p: { label: string; value: string; onChange: (v: string
   );
 }
 
-export type Option = { value: string; label: string };
+export type Option = { value: string; label: string; icon?: string };
+
+/** A small picture before an option's text; hidden when it does not load, the text stays. */
+const OptionIcon = (p: { src?: string }) => (
+  <Show when={p.src}>{(s) => <img class="ui-option-icon" src={s()} alt="" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />}</Show>
+);
 
 /** Drop-down choice of one option. */
 export function Select(p: { label: string; options: Option[]; value: string; onChange: (v: string) => void }) {
@@ -97,14 +102,14 @@ export function Select(p: { label: string; options: Option[]; value: string; onC
       sameWidth
       itemComponent={(ip) => (
         <KSelect.Item item={ip.item} class="ui-option">
-          <KSelect.ItemLabel>{ip.item.rawValue.label}</KSelect.ItemLabel>
+          <KSelect.ItemLabel class="ui-option-label"><OptionIcon src={ip.item.rawValue.icon} />{ip.item.rawValue.label}</KSelect.ItemLabel>
           <KSelect.ItemIndicator class="ui-option-check"><Check /></KSelect.ItemIndicator>
         </KSelect.Item>
       )}
     >
       <KSelect.Label class="ui-label">{p.label}</KSelect.Label>
       <KSelect.Trigger class="ui-input ui-trigger">
-        <KSelect.Value<Option>>{(s) => s.selectedOption()?.label}</KSelect.Value>
+        <KSelect.Value<Option> class="ui-option-label">{(s) => <><OptionIcon src={s.selectedOption()?.icon} />{s.selectedOption()?.label}</>}</KSelect.Value>
         <KSelect.Icon class="ui-trigger-icon"><Chevron /></KSelect.Icon>
       </KSelect.Trigger>
       <KSelect.Portal>

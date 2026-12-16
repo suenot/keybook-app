@@ -182,3 +182,23 @@ Note, variants:
 - "Icons come straight from each site. The site learns that this Mac asked; nothing from the vault goes with it."
 - "KeyBook asks each site for its icon once a month. Turn this off to keep your list of sites to yourself."
 - "Sites and your DNS provider see a request for each icon. Off: no requests, saved icons deleted."
+
+## Settings: language (0.15.0)
+
+Request: English as the base, a language choice in Settings, the main languages, each with its country flag; flags as square SVGs from a GitHub project under a permissive license, served from logos.marketmaker.cc.
+
+Meanings, picked:
+1. Where to change it: one field, "Language", at the top of Settings.
+2. Find your language whatever is on screen: each option is written in its own language and script, with its flag.
+3. The app is in your language from the first start: it follows the macOS language order, English when none fits.
+Dropped: a note that the choice is saved (expected; it simply stays); "restart needed" (false, the switch is live); a "System language" option (the first start already follows macOS, one more option adds a decision for nothing); translator credits; a line on Touch ID still being in English (in the changelog, not in the UI).
+
+Label, variants: "Language" (chosen: the word every OS uses for this, short, no qualifier needed in a Settings sheet); "Interface language"; "App language"; "Display language"; "Language of KeyBook"; "Language and region"; "UI language"; "Show KeyBook in"; "Menus and buttons in"; "Your language".
+Option names, variants: native name only ("Deutsch", "日本語") (chosen: a reader lost in a foreign UI scans for their own word); English name ("German"); both ("Deutsch (German)"); code ("DE"). Portuguese is "Português" with the Brazilian flag, because the text is Brazilian Portuguese.
+
+Translation rules kept in every language: the same verb on a button and on the message after it (Delete / deleted, Export / exported); German "du", French "vous", Spanish, Italian and Brazilian Portuguese informal, Turkish polite; straight quotes in European languages and Korean, 「」 in Japanese, “” in Chinese, never « »; French no-break space before : ; ? ! and a narrow one in 7 776; Russian without ё.
+Fixes found while translating:
+- "Basic" symbols note: "the symbols above the digit keys" is true only on a US layout, so every language other than English says "on a US keyboard".
+- The EFF word list note says the words are English, so nobody expects a passphrase in their own language.
+- Search placeholder, measured against the 205 px field: Russian, Ukrainian, German, Spanish and Japanese were cut. Chosen shorter forms keep all four fields (name, site, user, folder) and drop the verb where needed: "Поиск: имя, сайт, логин, папка" (180 px), "Пошук: назва, сайт, логін, папка" (189), "Name, Website, Nutzer, Ordner" (179), "Nombre, sitio, usuario, carpeta" (175), "名前、サイト、ユーザ、フォルダ" (195). Rejected: shorter forms that drop "folder" ("Buscar: nombre, sitio, usuario", "名前、サイト、ユーザで検索").
+- Japanese "Webサイト" turned into "WEBサイト" under the uppercase field labels; "ウェブサイト" instead.

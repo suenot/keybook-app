@@ -27,6 +27,7 @@ Exchange logins, API keys, 2FA codes and secure notes, encrypted on your Mac. Th
 - **A crypto wallet phrase.** Generate, Wallet makes a 12 or 24 word recovery phrase and shows its addresses for BTC, ETH (and other EVM networks), SOL, TRX, LTC and DOGE. The phrase is stored encrypted like any password; the item shows it as numbered words, ready to write down.
 - **An RSA key pair without openssl.** Generate also makes RSA pairs of 2048, 4096 or 8192 bits. The private key goes straight into the item, encrypted with the rest, instead of a file on disk. The public key is ready to copy as PEM or as an OpenSSH line.
 - **Site icons.** Each item shows its site's icon, loaded once from the site itself in the best quality it has and kept on your Mac. One switch in Settings turns this off and deletes the saved icons.
+- **Your language.** The interface comes in 12 languages: English, Russian, Ukrainian, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese and Korean. It starts in the macOS language when it has it; Settings, Language switches it at once.
 - **Careful with the clipboard.** Passwords stay hidden until you ask. Copied values are cleared after 30 seconds.
 
 ## How your passwords are kept
@@ -116,6 +117,7 @@ Asking for the fingerprint when the key is read needs a Developer ID signature w
 - Logo: `public/logo.svg`; icons are drawn by `scripts/make-icons.py`.
 - Import and export run in Rust; the interface only receives counters.
 - Site icons: `src-tauri/src/icons.rs` finds, picks and caches them; `src/icons.ts` asks for them a few at a time.
+- Languages: `src/i18n/en.ts` is the base dictionary and its type; every other language file must match it key for key, so `tsc` fails on a missing string. Flags come from `https://logos.marketmaker.cc/flag-logos/sm/<code>.webp`.
 - Time is stored as integer microseconds (`*_us`).
 
 ## License
