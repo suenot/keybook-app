@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-16
+
+### Added
+- A Wallet tab in Generate: a recovery phrase of 12 or 24 words and the addresses of the coins you pick (BTC, ETH, SOL, TRX, LTC, DOGE), each with its logo from logos.marketmaker.cc. The phrase goes into the password field, the addresses into their own field; any wallet app opens the same wallet from the phrase.
+- A wallet item shows its recovery phrase as numbered words, ready to write down, and each address on its own row with the coin logo and its own Copy button.
+
+### Changed
+- New default password: 18 characters, all four character sets, Basic symbols `!@#$%^&*`. Generator settings saved by an older version make way for it once.
+- Passphrases go up to 64 words.
+- keybook-core 0.12.0.
+
 ## [0.11.1] - 2026-12-16
 
 ### Changed

@@ -4,6 +4,7 @@ import { Transfer, type Format, type Source } from './Transfer';
 import { Generator } from './Generator';
 import { Settings } from './Settings';
 import { Checkbox, Input, PlusButton, Select, TextArea } from './ui';
+import { coinLogo, parseAddresses } from './wallet';
 
 type Filter = { t: 'all' } | { t: 'otp' } | { t: 'fav' } | { t: 'login' } | { t: 'note' } | { t: 'folder'; v: string };
 
@@ -436,6 +437,8 @@ function Detail(p: { e: Entry; live: { code: string; period: number; remaining: 
     return show();
   };
   const updated = () => (p.e.updated_us ? new Date(p.e.updated_us / 1000).toLocaleString() : '');
+  // a wallet: the password is its recovery phrase, public_key its addresses
+  const wallet = createMemo(() => parseAddresses(p.e.public_key));
   return (
     <div class="card">
       <div class="head">
@@ -452,15 +455,50 @@ function Detail(p: { e: Entry; live: { code: string; period: number; remaining: 
       </div>
       <Show when={p.e.kind === 'login'}>
         <Field label="Username" value={p.e.username} onCopy={() => p.onCopy(p.e.username, 'Username')} />
-        <Field
-          label={isPrivateKey(p.e.password) ? 'Private key' : 'Password'}
-          value={visible() ? p.e.password : p.e.password ? '••••••••••••' : ''}
-          mono
-          block={visible() && p.e.password.includes('\n')}
-          onCopy={() => p.onCopy(p.e.password, isPrivateKey(p.e.password) ? 'Private key' : 'Password')}
-          extra={<button class="mini" onClick={() => setShow(!show())}>{show() ? 'Hide' : 'Show'}</button>}
-        />
-        <Field label="Public key" value={p.e.public_key} mono block onCopy={() => p.onCopy(p.e.public_key, 'Public key')} />
+        <Show
+          when={wallet() && p.e.password}
+          fallback={
+            <Field
+              label={isPrivateKey(p.e.password) ? 'Private key' : 'Password'}
+              value={visible() ? p.e.password : p.e.password ? '••••••••••••' : ''}
+              mono
+              block={visible() && p.e.password.includes('\n')}
+              onCopy={() => p.onCopy(p.e.password, isPrivateKey(p.e.password) ? 'Private key' : 'Password')}
+              extra={<button class="mini" onClick={() => setShow(!show())}>{show() ? 'Hide' : 'Show'}</button>}
+            />
+          }
+        >
+          <div class="f">
+            <div class="fl">Recovery phrase</div>
+            <div class="fv top">
+              {/* numbered like a wallet app shows it, so it can be written down on paper */}
+              <Show when={visible()} fallback={<span class="val mono">••••••••••••</span>}>
+                <ol class="words mono">
+                  <For each={p.e.password.trim().split(/\s+/)}>{(w, i) => <li><span class="wn">{i() + 1}</span>{w}</li>}</For>
+                </ol>
+              </Show>
+              <button class="mini" onClick={() => setShow(!show())}>{show() ? 'Hide' : 'Show'}</button>
+              <button class="mini" onClick={() => p.onCopy(p.e.password, 'Recovery phrase')}>Copy</button>
+            </div>
+          </div>
+        </Show>
+        <Show when={wallet()} fallback={<Field label="Public key" value={p.e.public_key} mono block onCopy={() => p.onCopy(p.e.public_key, 'Public key')} />}>
+          {(list) => (
+            <div class="f">
+              <div class="fl">Addresses</div>
+              <For each={list()}>
+                {(a) => (
+                  <div class="fv addr">
+                    <img class="coin" src={coinLogo(a.ticker)} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+                    <span class="addr-t">{a.ticker}</span>
+                    <span class="val mono">{a.address}</span>
+                    <button class="mini" onClick={() => p.onCopy(a.address, a.ticker + ' address')}>Copy</button>
+                  </div>
+                )}
+              </For>
+            </div>
+          )}
+        </Show>
         <Field label="Website" value={p.e.url} />
         <Show when={p.e.totp}>
           <div class="f">
@@ -523,6 +561,7 @@ function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: (
   };
   const genButton = () => <button type="button" class="ghost" onClick={generate}>Generate</button>;
   const isKey = () => isPrivateKey(p.d.password);
+  const isWallet = () => parseAddresses(p.d.public_key) !== null;
   return (
     <div class="card">
       <div class="head">
@@ -539,10 +578,10 @@ function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: (
         <Input label="Username" value={p.d.username} onChange={(v) => up('username', v)} />
         {/* a key has line breaks, which a one-line field would drop */}
         <Show
-          when={p.d.password.includes('\n')}
+          when={p.d.password.includes('\n') || isWallet()}
           fallback={<Input label="Password" mono value={p.d.password} onChange={(v) => up('password', v)} onMultilinePaste={(t) => up('password', t)}>{genButton()}</Input>}
         >
-          <TextArea label={isKey() ? 'Private key' : 'Password'} mono class="keytext" rows={4} value={p.d.password} onChange={(v) => up('password', v)}>{genButton()}</TextArea>
+          <TextArea label={isKey() ? 'Private key' : isWallet() ? 'Recovery phrase' : 'Password'} mono class="keytext" rows={isWallet() ? 3 : 4} value={p.d.password} onChange={(v) => up('password', v)}>{genButton()}</TextArea>
         </Show>
         <Show when={gen()}>
           <Generator
@@ -558,7 +597,7 @@ function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: (
           />
         </Show>
         <Show when={pubShown() || p.d.public_key || isKey()}>
-          <TextArea label="Public key" mono class="keytext" rows={3} value={p.d.public_key} onChange={(v) => { setPubShown(true); up('public_key', v); }} />
+          <TextArea label={isWallet() ? 'Addresses' : 'Public key'} mono class="keytext" rows={3} value={p.d.public_key} onChange={(v) => { setPubShown(true); up('public_key', v); }} />
         </Show>
         <Input label="Website" value={p.d.url} onChange={(v) => up('url', v)} />
         <Input label="One-time secret or otpauth link" mono value={p.d.totp} onChange={(v) => up('totp', v)} />

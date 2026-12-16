@@ -29,13 +29,17 @@ export type Recipe =
   | { algorithm: 'passphrase'; words: number; separator: string; capitalize: boolean; digit: boolean }
   | { algorithm: 'pin'; length: number }
   | { algorithm: 'key'; bytes: number; encoding: Encoding }
-  | { algorithm: 'rsa'; size: number; public_format: PublicFormat };
+  | { algorithm: 'rsa'; size: number; public_format: PublicFormat }
+  | { algorithm: 'seed'; words: number; chains: string[] };
 export type Algorithm = Recipe['algorithm'];
-/** For rsa: value is the private key (PKCS#8 PEM), public_key the public key, bits the security strength. */
+/** For rsa: value is the private key (PKCS#8 PEM), public_key the public key, bits the security strength.
+ *  For seed: value is the BIP39 recovery phrase, public_key one "TICKER address" line per chain. */
 export interface Generated { value: string; bits: number; public_key?: string }
 /** Limits and defaults from keybook-core generate::spec(), the single source of the ranges. */
 /** A ready symbol set, for sites that accept only some special characters. */
 export interface SymbolPreset { id: string; name: string; symbols: string; note: string }
+/** A coin whose first address a recovery phrase can show (keybook-core seed::ChainInfo). */
+export interface ChainInfo { id: string; ticker: string; name: string; path: string; note: string }
 export interface GenSpec {
   defaults: Recipe[];
   random_length: [number, number];
@@ -44,6 +48,8 @@ export interface GenSpec {
   key_bytes: [number, number];
   rsa_sizes: number[];
   symbol_presets: SymbolPreset[];
+  seed_words: number[];
+  chains: ChainInfo[];
   separator_max: number;
   ambiguous: string;
 }

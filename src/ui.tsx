@@ -157,7 +157,7 @@ export function Segmented(p: { label: string; options: Option[]; value: string; 
   );
 }
 
-type ToggleOption = Option & { mono?: boolean; disabled?: boolean };
+type ToggleOption = Option & { mono?: boolean; disabled?: boolean; icon?: string; title?: string };
 
 /** Row of toggle buttons; one pressed, or several with `multiple`. */
 export function Toggles(
@@ -167,7 +167,11 @@ export function Toggles(
   const items = () => (
     <For each={p.options}>
       {(o) => (
-        <KToggle.Item value={o.value} class="ui-toggle" classList={{ mono: o.mono }} disabled={o.disabled}>
+        <KToggle.Item value={o.value} class="ui-toggle" classList={{ mono: o.mono }} disabled={o.disabled} title={o.title}>
+          <Show when={o.icon}>
+            {/* a logo that cannot load (offline) leaves just the text */}
+            <img class="ui-toggle-ico" src={o.icon} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
+          </Show>
           {o.label}
         </KToggle.Item>
       )}

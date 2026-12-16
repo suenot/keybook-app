@@ -1,12 +1,13 @@
 import { Show, createEffect, createSignal, on, onMount } from 'solid-js';
 import { api, type Algorithm, type GenSpec, type Generated, type Recipe } from './api';
 import { Input, Segmented, SliderField, Switch, Toggles } from './ui';
+import { coinLogo } from './wallet';
 
 const STORE = 'keybook.generator';
-const ORDER: Algorithm[] = ['random', 'passphrase', 'pin', 'key', 'rsa'];
+const ORDER: Algorithm[] = ['random', 'passphrase', 'pin', 'key', 'rsa', 'seed'];
 // the tabs: RSA key pairs live under Key
-const TABS: Algorithm[] = ['random', 'passphrase', 'pin', 'key'];
-const NAMES: Record<Algorithm, string> = { random: 'Characters', passphrase: 'Words', pin: 'PIN', key: 'Key', rsa: 'Key' };
+const TABS: Algorithm[] = ['random', 'passphrase', 'pin', 'key', 'seed'];
+const NAMES: Record<Algorithm, string> = { random: 'Characters', passphrase: 'Words', pin: 'PIN', key: 'Key', rsa: 'Key', seed: 'Wallet' };
 const PUBLIC_FORMATS = [{ value: 'pem', label: 'PEM' }, { value: 'openssh', label: 'OpenSSH' }];
 // key type value of random bytes; RSA types are their sizes
 const BYTES = 'bytes';
@@ -18,14 +19,18 @@ const NONE = 'none';
 const CUSTOM = 'custom';
 
 type Recipes = Record<Algorithm, Recipe>;
-type Saved = { algorithm?: Algorithm; key?: Algorithm; recipes?: Partial<Recipes>; custom?: string };
+type Saved = { v?: number; algorithm?: Algorithm; key?: Algorithm; recipes?: Partial<Recipes>; custom?: string };
+// 2: the default password became 18 characters with the Basic symbols (0.12.0); older saved Characters settings make way for it once
+const SAVED_V = 2;
 
 let specLoad: Promise<GenSpec> | null = null;
 const loadSpec = () => (specLoad ??= api.generatorSpec());
 
 const readSaved = (): Saved => {
   try {
-    return JSON.parse(localStorage.getItem(STORE) ?? '{}') as Saved;
+    const s = JSON.parse(localStorage.getItem(STORE) ?? '{}') as Saved;
+    if ((s.v ?? 1) < SAVED_V && s.recipes) delete s.recipes.random;
+    return s;
   } catch {
     return {};
   }
@@ -87,7 +92,7 @@ export function Generator(p: { tick: number; previous: string; current: string; 
   createEffect(on(() => p.tick, () => void run(), { defer: true }));
 
   const [customSet, setCustomSet] = createSignal(saved.custom ?? '');
-  const persist = () => localStorage.setItem(STORE, JSON.stringify({ algorithm: alg(), key: keyAlg(), recipes: recipes(), custom: customSet() }));
+  const persist = () => localStorage.setItem(STORE, JSON.stringify({ v: SAVED_V, algorithm: alg(), key: keyAlg(), recipes: recipes(), custom: customSet() }));
   const cur = () => recipes()?.[alg()] as Record<string, unknown> | undefined;
   const num = (k: string) => Number(cur()?.[k] ?? 0);
   const flag = (k: string) => Boolean(cur()?.[k]);
@@ -142,6 +147,11 @@ export function Generator(p: { tick: number; previous: string; current: string; 
     setCustomSet(v);
     set('symbol_set', v);
   };
+
+  // coins whose first address is shown; kept in the order of the spec
+  const chains = () => (cur()?.chains as string[] | undefined) ?? [];
+  const setChains = (on: string[]) => set('chains', (spec()?.chains ?? []).map((c) => c.id).filter((id) => on.includes(id)));
+  const evmNote = () => (chains().includes('eth') ? spec()?.chains.find((c) => c.id === 'eth')?.note : undefined);
 
   const setsValue = () => sets.filter(([k]) => flag(k)).map(([k]) => k as string);
   // several flags in one change, so a toggle group makes one new password, not four
@@ -263,6 +273,25 @@ export function Generator(p: { tick: number; previous: string; current: string; 
             <Toggles label="Public key format" options={PUBLIC_FORMATS} value={str('public_format')} onChange={(v) => set('public_format', v)} />
           </div>
           <p class="gnote">The private key goes into the password field, the public key into its own field below.</p>
+        </Show>
+
+        <Show when={alg() === 'seed'}>
+          <div class="gr">
+            <span class="gl">Words</span>
+            <Toggles label="Words" options={spec()!.seed_words.map((n) => ({ value: String(n), label: String(n) }))} value={String(num('words'))} onChange={(v) => set('words', Number(v))} />
+          </div>
+          <div class="gr">
+            <span class="gl">Coins</span>
+            <Toggles
+              label="Coins"
+              multiple
+              options={spec()!.chains.map((c) => ({ value: c.id, label: c.ticker, icon: coinLogo(c.ticker), title: `${c.name}, ${c.path}. ${c.note}` }))}
+              value={chains()}
+              onChange={setChains}
+            />
+          </div>
+          <p class="gnote">The phrase goes into the password field, the addresses into the field below. Enter the phrase in any wallet app to open the same addresses; no extra passphrase is set.</p>
+          <Show when={evmNote()}><p class="gnote">ETH: {evmNote()}</p></Show>
         </Show>
 
         <Show when={alg() === 'key'}>

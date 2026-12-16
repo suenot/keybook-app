@@ -126,3 +126,24 @@ Dropped: the inner steps (copy, check, remove the old one). The core does them i
 
 Bar label, variants for the move to a file: "Moving the key to a locked file…" (chosen: the action and the destination, in the words of the option); "Encrypting the key…" (old toast; says how, not where); "Locking the key in a file…"; "Moving the key…"; "Saving the key to the file…"; "Encrypting and moving the key…".
 Other labels follow the same pattern: "Moving the key to the Keychain…", "Locking the key file…" (button "Lock the file"), "Changing the password…" (button "Change password").
+
+## Generator: Wallet tab and wallet items (0.12.0)
+
+Request: generate 12 and 24 word seed phrases and ETH, BTC and other wallets; Words stopped at 16. Coin logos come from logos.marketmaker.cc.
+
+Meanings, picked:
+1. This makes a crypto wallet: a phrase plus the addresses it opens.
+2. Where each part goes: the phrase into the password field, the addresses into the field below.
+3. The phrase is standard: any wallet app opens the same addresses, no extra passphrase.
+4. The ETH address also covers the EVM networks (answers "and others" without a long coin list).
+Dropped: BIP39, BIP32 and path jargon on screen (the paths sit in each coin's tooltip); a warning that the phrase is secret (the app is a password manager; every value in it is).
+
+Tab name, variants: "Wallet" (chosen: names what the user gets, fits the short tab row); "Seed"; "Seed phrase"; "Crypto"; "Recovery"; "BIP39"; "Mnemonic"; "Phrase"; "Coins"; "Wallet phrase".
+Coin row label: "Coins" (chosen; the field below is "Addresses", so the two never share a name); "Addresses"; "Networks"; "Chains".
+Note, variants:
+- "The phrase goes into the password field, the addresses into the field below. Enter the phrase in any wallet app to open the same addresses; no extra passphrase is set." (chosen: meanings 2 and 3)
+- "Any BIP39 wallet restores these addresses from the phrase alone."
+- "Phrase into the password field, addresses below. Import the phrase into any wallet app to get the same addresses."
+- "The phrase works in Ledger, Trezor, MetaMask, Phantom and other wallets."
+EVM line: "ETH: The same address works on BNB Chain, Polygon, Arbitrum, Base and other EVM networks." Shown only while ETH is on.
+Item view labels: "Recovery phrase" (wallet apps say this; "Password" would hide what it is) and "Addresses"; per-address toast "BTC address copied".
