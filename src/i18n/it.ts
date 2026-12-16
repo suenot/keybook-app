@@ -6,6 +6,7 @@ const p = plural('it');
 const it: Dict = {
   common: { close: 'Chiudi', cancel: 'Annulla', copy: 'Copia', show: 'Mostra', hide: 'Nascondi', edit: 'Modifica', delete: 'Elimina', save: 'Salva', done: 'Fine' },
   nav: {
+    lock: "Blocca KeyBook",
     all: 'Tutti gli elementi', fav: 'Preferiti', otp: 'Codici 2FA', login: 'Login', note: 'Note sicure', folders: 'Cartelle',
     import: 'Importa…', export: 'Esporta…', settings: 'Impostazioni…',
   },
@@ -14,6 +15,7 @@ const it: Dict = {
     noName: '(senza nome)', secureNote: 'Nota sicura', shown: (n, all) => `${n} di ${all}`, pick: 'Seleziona un elemento',
   },
   toast: {
+    restored: "Accesso ripristinato.", vaultRestored: "La cassaforte è ripristinata dal backup.", backupSaved: "Backup salvato. Si apre solo con la tua chiave di recupero.",
     copied: (what) => `${what}: copiato, si cancella tra 30 s`,
     keyInFile: 'La chiave è in un file protetto dalla tua password. macOS non la chiederà più.',
     keyInKeychain: 'La chiave è di nuovo nel portachiavi.',
@@ -58,6 +60,7 @@ const it: Dict = {
     copyKey: 'Copia chiave', stored: 'Ho conservato la chiave di recupero', open: 'Apri cassaforte', recoveryKey: 'Chiave di recupero',
   },
   settings: {
+    backup: "Backup", backupSave: "Salva una copia di backup…", backupNote: "La copia contiene tutti gli elementi, ancora cifrati, e nessuna chiave. Si apre solo con la tua chiave di recupero, quindi può stare su qualsiasi disco o cartella cloud.", showKey: "Mostra la chiave di recupero…", keyNote: "Chi ha questa chiave legge ogni elemento. Conservala su carta o offline, mai accanto al backup.", savingBackup: "Salvataggio del backup…",
     title: 'Impostazioni', language: 'Lingua', keyIn: 'Conserva la chiave della cassaforte in',
     keychain: 'Portachiavi di macOS',
     keychainNote: 'macOS protegge la chiave: le altre app devono prima chiederti il permesso. Dopo ogni aggiornamento di KeyBook, macOS chiede ancora una volta.',
@@ -132,7 +135,22 @@ const it: Dict = {
     seedNote: 'La frase va nel campo password, gli indirizzi nel campo qui sotto. Inserisci la frase in qualsiasi wallet per aprire gli stessi indirizzi; nessuna passphrase aggiuntiva è impostata.',
     bytes: 'Byte', format: 'Formato', restore: 'Ripristina la password precedente',
   },
+  recover: {
+    forgot: "Password dimenticata?",
+    useKey: "Usa la chiave di recupero",
+    missing: "Su questo Mac non c’è la chiave di questa cassaforte: un Mac nuovo o un portachiavi svuotato. Inserisci la chiave di recupero salvata quando hai creato la cassaforte.",
+    wrong: "La chiave su questo Mac non apre questa cassaforte. Inserisci la chiave di recupero salvata quando hai creato la cassaforte.",
+    intro: "Inserisci la chiave di recupero salvata quando hai creato la cassaforte, poi scegli una nuova password.",
+    introKeychain: "Inserisci la chiave di recupero salvata quando hai creato la cassaforte. KeyBook rimette la chiave nel Portachiavi di macOS.",
+    keyLabel: "Chiave di recupero",
+    restore: "Ripristina l’accesso",
+    restoring: "Verifica della chiave e ripristino dell’accesso…",
+    fromBackup: "Ripristina da un backup…",
+    backupIntro: (name: string) => "Ripristina la cassaforte da \"" + name + "\". Inserisci la chiave di recupero di quella cassaforte.",
+    restoreVault: "Ripristina cassaforte",
+  },
   errors: {
+    keyMissing: "La chiave della cassaforte non è su questo Mac.", keyWrong: "La chiave su questo Mac non apre questa cassaforte.", notKey: "Questa non è una chiave di recupero. Inizia con AGE-SECRET-KEY-1.", notThisVault: "Questa chiave di recupero non apre questa cassaforte.", notBackup: "Questo file non è un backup di KeyBook.",
     wrongPassword: 'Password errata.',
     currentWrong: 'La password attuale è errata.',
     locked: 'KeyBook è bloccato',

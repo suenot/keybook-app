@@ -6,6 +6,7 @@ const p = plural('pt');
 const pt: Dict = {
   common: { close: 'Fechar', cancel: 'Cancelar', copy: 'Copiar', show: 'Mostrar', hide: 'Ocultar', edit: 'Editar', delete: 'Apagar', save: 'Salvar', done: 'Concluído' },
   nav: {
+    lock: "Bloquear o KeyBook",
     all: 'Todos os itens', fav: 'Favoritos', otp: 'Códigos 2FA', login: 'Logins', note: 'Notas seguras', folders: 'Pastas',
     import: 'Importar…', export: 'Exportar…', settings: 'Ajustes…',
   },
@@ -14,6 +15,7 @@ const pt: Dict = {
     noName: '(sem nome)', secureNote: 'Nota segura', shown: (n, all) => `${n} de ${all}`, pick: 'Selecione um item',
   },
   toast: {
+    restored: "Acesso restaurado.", vaultRestored: "O cofre foi restaurado do backup.", backupSaved: "Backup salvo. Ele só abre com sua chave de recuperação.",
     copied: (what) => `${what}: copiado, será apagado em 30 s`,
     keyInFile: 'A chave está em um arquivo protegido pela sua senha. O macOS não vai pedi-la de novo.',
     keyInKeychain: 'A chave voltou para o Acesso às Chaves.',
@@ -58,6 +60,7 @@ const pt: Dict = {
     copyKey: 'Copiar chave', stored: 'Guardei a chave de recuperação', open: 'Abrir cofre', recoveryKey: 'Chave de recuperação',
   },
   settings: {
+    backup: "Backup", backupSave: "Salvar uma cópia de backup…", backupNote: "A cópia tem todos os itens, ainda criptografados, e nenhuma chave. Ela só abre com sua chave de recuperação, então pode ficar em qualquer disco ou pasta na nuvem.", showKey: "Mostrar chave de recuperação…", keyNote: "Quem tem esta chave lê todos os itens. Guarde-a no papel ou offline, nunca junto do backup.", savingBackup: "Salvando o backup…",
     title: 'Ajustes', language: 'Idioma', keyIn: 'Guardar a chave do cofre em',
     keychain: 'Acesso às Chaves do macOS',
     keychainNote: 'O macOS protege a chave: outros apps precisam pedir sua permissão antes. Depois de cada atualização do KeyBook, o macOS pergunta mais uma vez.',
@@ -132,7 +135,22 @@ const pt: Dict = {
     seedNote: 'A frase vai para o campo de senha, os endereços para o campo abaixo. Digite a frase em qualquer carteira para abrir os mesmos endereços; nenhuma passphrase extra é definida.',
     bytes: 'Bytes', format: 'Formato', restore: 'Voltar à senha anterior',
   },
+  recover: {
+    forgot: "Esqueceu a senha?",
+    useKey: "Usar a chave de recuperação",
+    missing: "Este Mac não tem a chave deste cofre: um Mac novo ou um chaveiro apagado. Digite a chave de recuperação que você guardou ao criar o cofre.",
+    wrong: "A chave deste Mac não abre este cofre. Digite a chave de recuperação que você guardou ao criar o cofre.",
+    intro: "Digite a chave de recuperação que você guardou ao criar o cofre e escolha uma senha nova.",
+    introKeychain: "Digite a chave de recuperação que você guardou ao criar o cofre. O KeyBook devolve a chave ao Acesso às Chaves do macOS.",
+    keyLabel: "Chave de recuperação",
+    restore: "Restaurar acesso",
+    restoring: "Verificando a chave e restaurando o acesso…",
+    fromBackup: "Restaurar de um backup…",
+    backupIntro: (name: string) => "Restaurar o cofre de \"" + name + "\". Digite a chave de recuperação desse cofre.",
+    restoreVault: "Restaurar cofre",
+  },
   errors: {
+    keyMissing: "A chave do cofre não está neste Mac.", keyWrong: "A chave deste Mac não abre este cofre.", notKey: "Isto não é uma chave de recuperação. Ela começa com AGE-SECRET-KEY-1.", notThisVault: "Esta chave de recuperação não abre este cofre.", notBackup: "Este arquivo não é um backup do KeyBook.",
     wrongPassword: 'Senha incorreta.',
     currentWrong: 'A senha atual está incorreta.',
     locked: 'O KeyBook está bloqueado',

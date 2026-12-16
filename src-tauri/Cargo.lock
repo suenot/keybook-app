@@ -2831,7 +2831,7 @@ dependencies = [
 
 [[package]]
 name = "keybook-app"
-version = "0.15.2"
+version = "0.16.0"
 dependencies = [
  "base64 0.22.1",
  "image",
@@ -2847,7 +2847,7 @@ dependencies = [
 
 [[package]]
 name = "keybook-core"
-version = "0.12.1"
+version = "0.13.0"
 dependencies = [
  "age",
  "anyhow",
@@ -2865,6 +2865,7 @@ dependencies = [
  "hmac 0.13.0",
  "k256",
  "keyring",
+ "libc",
  "objc2",
  "objc2-foundation",
  "objc2-local-authentication",

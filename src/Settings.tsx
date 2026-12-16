@@ -10,7 +10,7 @@ type Kind = KeyStore['kind'];
 const tilde = (p: string) => p.replace(/^\/(Users|home)\/[^/]+\//, '~/');
 
 /** Shortest password for the key file; keybook-core identity::MIN_PASSWORD checks it again. */
-const MIN = 12;
+export const MIN = 12;
 
 const PLACES: Kind[] = ['keychain', 'file'];
 const placeName = (k: Kind) => (k === 'file' ? t().settings.file : t().settings.keychain);
@@ -18,7 +18,7 @@ const placeNote = (k: Kind) => (k === 'file' ? t().settings.fileNote : t().setti
 const languages = () => LANGS.map((l) => ({ value: l.id, label: l.name, icon: flagUrl(l.flag) }));
 
 /** null when the new password is fine, else what to fix. */
-const checkNew = (a: string, b: string) => ([...a].length < MIN ? t().settings.tooShort(MIN) : a !== b ? t().settings.differ : null);
+export const checkNew = (a: string, b: string) => ([...a].length < MIN ? t().settings.tooShort(MIN) : a !== b ? t().settings.differ : null);
 
 export function Settings(p: {
   store: KeyStore | null;
@@ -26,6 +26,11 @@ export function Settings(p: {
   /** Resolves null when done, else the error to show. */
   onMove: (to: Kind, password?: string) => Promise<string | null>;
   onChangePassword: (current: string, next: string) => Promise<string | null>;
+  /** Saves a backup copy; null when done or cancelled, else the error. */
+  onBackup: () => Promise<string | null>;
+  /** The recovery key after the fingerprint, or the error. */
+  onShowKey: () => Promise<{ key?: string; err?: string }>;
+  onCopyKey: (key: string) => void;
   onClose: () => void;
 }) {
   const current = () => p.store?.kind;
@@ -39,6 +44,23 @@ export function Settings(p: {
   const [err, setErr] = createSignal('');
   /** What is running now, shown under a progress bar; '' when idle. */
   const [work, setWork] = createSignal('');
+  /** The recovery key while shown; '' when hidden. Gone when Settings closes. */
+  const [rk, setRk] = createSignal('');
+  const [saving, setSaving] = createSignal(false);
+  const [bErr, setBErr] = createSignal('');
+  const backup = async () => {
+    setBErr('');
+    setSaving(true);
+    const e = await p.onBackup();
+    setSaving(false);
+    if (e) setBErr(e);
+  };
+  const showKey = async () => {
+    setBErr('');
+    const r = await p.onShowKey();
+    if (r.err) setBErr(r.err);
+    else setRk(r.key ?? '');
+  };
   const reset = () => {
     setForm(null);
     setA('');
@@ -147,6 +169,32 @@ export function Settings(p: {
         <div class="sheet-note">
           <Show when={!p.store?.fixed} fallback={<>{t().settings.fixed}</>}>
             {t().settings.moveNote}
+          </Show>
+        </div>
+        <div class="sheet-sec">
+          <div class="sheet-sub flat">{t().settings.backup}</div>
+          <div class="sheet-acts">
+            <button class="mini" disabled={p.busy || saving()} onClick={backup}>{t().settings.backupSave}</button>
+            <Show when={!rk()} fallback={<button class="mini" onClick={() => setRk('')}>{t().common.hide}</button>}>
+              <button class="mini" disabled={p.busy || saving()} onClick={showKey}>{t().settings.showKey}</button>
+            </Show>
+          </div>
+          <Show when={saving()}>
+            <div class="meter sheet-work" aria-live="polite">
+              <div class="meter-bar busy"><i /></div>
+              <span class="meter-t">{t().settings.savingBackup}</span>
+            </div>
+          </Show>
+          <p class="opt-d">{t().settings.backupNote}</p>
+          <Show when={rk()}>
+            <pre class="rk">{rk()}</pre>
+            <div class="sheet-acts">
+              <button class="mini" onClick={() => p.onCopyKey(rk())}>{t().common.copy}</button>
+            </div>
+            <p class="sheet-warn">{t().settings.keyNote}</p>
+          </Show>
+          <Show when={bErr()}>
+            <p class="sheet-err" role="alert">{bErr()}</p>
           </Show>
         </div>
         <div class="sheet-sec">

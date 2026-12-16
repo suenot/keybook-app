@@ -1,4 +1,5 @@
 use keybook_core::identity::{self, IdentityStore, SecretString, StoreInfo};
+use keybook_core::vault::{KeyState, Restored};
 use keybook_core::{auth, export, import, Entry, Vault};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
@@ -10,6 +11,34 @@ mod icons;
 /// password of the key file. Until then no command touches the vault, so the key is not read and
 /// nothing is returned to the window.
 static UNLOCKED: AtomicBool = AtomicBool::new(false);
+
+/// The key store holds no key: a new Mac, a wiped Keychain, a deleted key file. The window then
+/// asks for the recovery key.
+const KEY_MISSING: &str = "The vault key is not on this Mac.";
+/// The key store holds a key that does not open this vault.
+const KEY_WRONG: &str = "The key on this Mac does not open this vault.";
+
+/// Opens the vault for the window once the key is known to open it.
+fn open_if_key_fits() -> Result<(), String> {
+    match vault().key_state().map_err(err)? {
+        KeyState::Ok => {
+            UNLOCKED.store(true, Ordering::SeqCst);
+            Ok(())
+        }
+        KeyState::Missing => Err(KEY_MISSING.into()),
+        KeyState::Wrong => Err(KEY_WRONG.into()),
+    }
+}
+
+/// The key store a restore writes to, and its password.
+fn restore_target(to: &str, password: Option<String>) -> Result<(IdentityStore, Option<SecretString>), String> {
+    let target = identity::store_named(to).map_err(err)?;
+    match (&target, password) {
+        (IdentityStore::File(_), Some(p)) => Ok((target, Some(SecretString::from(p)))),
+        (IdentityStore::File(_), None) => Err("Choose a password for the key file.".into()),
+        (IdentityStore::Keychain, _) => Ok((target, None)),
+    }
+}
 
 fn need_unlock() -> Result<(), String> {
     if UNLOCKED.load(Ordering::SeqCst) { Ok(()) } else { Err("KeyBook is locked".into()) }
@@ -100,10 +129,7 @@ async fn unlock() -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(|| {
         let r = auth::confirm_fingerprint("open your KeyBook vault");
         match r {
-            Ok(()) | Err(auth::AuthError::Unavailable(_)) => {
-                UNLOCKED.store(true, Ordering::SeqCst);
-                Ok(())
-            }
+            Ok(()) | Err(auth::AuthError::Unavailable(_)) => open_if_key_fits(),
             Err(e) => Err(err(e)),
         }
     })
@@ -116,10 +142,7 @@ async fn unlock() -> Result<(), String> {
 #[tauri::command]
 async fn unlock_password(password: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || match vault().unlock_with(SecretString::from(password)) {
-        Ok(()) => {
-            UNLOCKED.store(true, Ordering::SeqCst);
-            Ok(())
-        }
+        Ok(()) => open_if_key_fits(),
         Err(e) if identity::is_wrong_password(&e) => Err("Wrong password.".into()),
         Err(e) => Err(err(e)),
     })
@@ -173,9 +196,62 @@ async fn change_key_password(current: String, next: String) -> Result<(), String
 }
 
 #[tauri::command]
-fn recovery_key() -> Result<String, String> {
+async fn recovery_key() -> Result<String, String> {
     need_unlock()?;
-    vault().recovery_key().map_err(err)
+    tauri::async_runtime::spawn_blocking(|| {
+        auth::confirm_fingerprint("show your KeyBook recovery key").map_err(err)?;
+        vault().recovery_key().map_err(err)
+    })
+    .await
+    .map_err(err)?
+}
+
+/// Locks KeyBook again: the window gets nothing until the fingerprint or the password, and the key
+/// and the key file password read in this run are forgotten.
+#[tauri::command]
+fn lock() -> Result<(), String> {
+    UNLOCKED.store(false, Ordering::SeqCst);
+    vault().forget().map_err(err)
+}
+
+/// Puts the vault key back from the recovery key, for a lost key or a forgotten password. Works
+/// while KeyBook is locked: the recovery key is the proof. Opens the vault on success.
+#[tauri::command]
+async fn restore_key(key: String, to: String, password: Option<String>) -> Result<Restored, String> {
+    let (target, password) = restore_target(&to, password)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let r = vault().restore_key(&key, target, password).map_err(err)?;
+        UNLOCKED.store(true, Ordering::SeqCst);
+        Ok(r)
+    })
+    .await
+    .map_err(err)?
+}
+
+/// Makes this the vault from a backup copy and its recovery key. Only where no vault exists yet.
+#[tauri::command]
+async fn restore_vault(backup: String, key: String, to: String, password: Option<String>) -> Result<Restored, String> {
+    let (target, password) = restore_target(&to, password)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let r = vault().restore_from(&PathBuf::from(backup), &key, target, password).map_err(err)?;
+        UNLOCKED.store(true, Ordering::SeqCst);
+        Ok(r)
+    })
+    .await
+    .map_err(err)?
+}
+
+/// Saves an encrypted copy of the vault file (no key in it). Returns its size in bytes.
+#[tauri::command]
+async fn backup_vault(path: String) -> Result<u64, String> {
+    need_unlock()?;
+    tauri::async_runtime::spawn_blocking(move || vault().backup_to(&PathBuf::from(path)).map_err(err)).await.map_err(err)?
+}
+
+/// The default file name of a backup made today.
+#[tauri::command]
+fn backup_name() -> String {
+    keybook_core::vault::backup_name_today()
 }
 
 #[tauri::command]
@@ -252,7 +328,7 @@ fn clear_site_icons(app: tauri::AppHandle) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![vault_status, unlock, unlock_password, vault_init, recovery_key, key_store, move_key, change_key_password, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes, generate_password, generator_spec, site_icon, clear_site_icons])
+        .invoke_handler(tauri::generate_handler![vault_status, unlock, unlock_password, vault_init, recovery_key, lock, restore_key, restore_vault, backup_vault, backup_name, key_store, move_key, change_key_password, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes, generate_password, generator_spec, site_icon, clear_site_icons])
         .run(tauri::generate_context!())
         .expect("error while running KeyBook");
 }

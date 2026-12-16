@@ -6,6 +6,7 @@ const p = plural('fr');
 const fr: Dict = {
   common: { close: 'Fermer', cancel: 'Annuler', copy: 'Copier', show: 'Afficher', hide: 'Masquer', edit: 'Modifier', delete: 'Supprimer', save: 'Enregistrer', done: 'Terminé' },
   nav: {
+    lock: "Verrouiller KeyBook",
     all: 'Tous les éléments', fav: 'Favoris', otp: 'Codes 2FA', login: 'Identifiants', note: 'Notes sécurisées', folders: 'Dossiers',
     import: 'Importer…', export: 'Exporter…', settings: 'Réglages…',
   },
@@ -14,6 +15,7 @@ const fr: Dict = {
     noName: '(sans nom)', secureNote: 'Note sécurisée', shown: (n, all) => `${n} sur ${all}`, pick: 'Sélectionnez un élément',
   },
   toast: {
+    restored: "Accès rétabli.", vaultRestored: "Le coffre est restauré depuis la sauvegarde.", backupSaved: "Sauvegarde enregistrée. Elle ne s’ouvre qu’avec votre clé de récupération.",
     copied: (what) => `${what}\u00a0: copié, effacé dans 30 s`,
     keyInFile: 'La clé est dans un fichier verrouillé par votre mot de passe. macOS ne la demandera plus.',
     keyInKeychain: 'La clé est de retour dans le trousseau.',
@@ -58,6 +60,7 @@ const fr: Dict = {
     copyKey: 'Copier la clé', stored: 'J’ai mis la clé de récupération à l’abri', open: 'Ouvrir le coffre', recoveryKey: 'Clé de récupération',
   },
   settings: {
+    backup: "Sauvegarde", backupSave: "Enregistrer une sauvegarde…", backupNote: "La copie contient tous les éléments, toujours chiffrés, et aucune clé. Elle ne s’ouvre qu’avec votre clé de récupération : vous pouvez donc la garder sur n’importe quel disque ou dossier cloud.", showKey: "Afficher la clé de récupération…", keyNote: "Qui détient cette clé lit tous les éléments. Gardez-la sur papier ou hors ligne, jamais à côté de la sauvegarde.", savingBackup: "Enregistrement de la sauvegarde…",
     title: 'Réglages', language: 'Langue', keyIn: 'Conserver la clé du coffre dans',
     keychain: 'Trousseau macOS',
     keychainNote: 'macOS protège la clé\u00a0: les autres apps doivent d’abord vous demander. Après chaque mise à jour de KeyBook, macOS redemande une fois.',
@@ -132,7 +135,22 @@ const fr: Dict = {
     seedNote: 'La phrase va dans le champ du mot de passe, les adresses dans le champ ci-dessous. Saisissez la phrase dans n’importe quel portefeuille pour retrouver les mêmes adresses\u00a0; aucune passphrase supplémentaire n’est définie.',
     bytes: 'Octets', format: 'Format', restore: 'Rétablir le mot de passe précédent',
   },
+  recover: {
+    forgot: "Mot de passe oublié ?",
+    useKey: "Utiliser la clé de récupération",
+    missing: "Ce Mac n’a pas de clé pour ce coffre : un nouveau Mac ou un trousseau effacé. Saisissez la clé de récupération enregistrée à la création du coffre.",
+    wrong: "La clé de ce Mac n’ouvre pas ce coffre. Saisissez la clé de récupération enregistrée à la création du coffre.",
+    intro: "Saisissez la clé de récupération enregistrée à la création du coffre, puis choisissez un nouveau mot de passe.",
+    introKeychain: "Saisissez la clé de récupération enregistrée à la création du coffre. KeyBook remet la clé dans le trousseau macOS.",
+    keyLabel: "Clé de récupération",
+    restore: "Rétablir l’accès",
+    restoring: "Vérification de la clé et rétablissement de l’accès…",
+    fromBackup: "Restaurer depuis une sauvegarde…",
+    backupIntro: (name: string) => "Restaurer le coffre depuis « " + name + " ». Saisissez la clé de récupération de ce coffre.",
+    restoreVault: "Restaurer le coffre",
+  },
   errors: {
+    keyMissing: "La clé du coffre n’est pas sur ce Mac.", keyWrong: "La clé de ce Mac n’ouvre pas ce coffre.", notKey: "Ce n’est pas une clé de récupération. Elle commence par AGE-SECRET-KEY-1.", notThisVault: "Cette clé de récupération n’ouvre pas ce coffre.", notBackup: "Ce fichier n’est pas une sauvegarde KeyBook.",
     wrongPassword: 'Mot de passe incorrect.',
     currentWrong: 'Le mot de passe actuel est incorrect.',
     locked: 'KeyBook est verrouillé',

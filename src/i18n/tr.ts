@@ -6,6 +6,7 @@ const p = plural('tr');
 const tr: Dict = {
   common: { close: 'Kapat', cancel: 'Vazgeç', copy: 'Kopyala', show: 'Göster', hide: 'Gizle', edit: 'Düzenle', delete: 'Sil', save: 'Kaydet', done: 'Bitti' },
   nav: {
+    lock: "KeyBook’u kilitle",
     all: 'Tüm öğeler', fav: 'Favoriler', otp: '2FA kodları', login: 'Hesaplar', note: 'Güvenli notlar', folders: 'Klasörler',
     import: 'İçe aktar…', export: 'Dışa aktar…', settings: 'Ayarlar…',
   },
@@ -14,6 +15,7 @@ const tr: Dict = {
     noName: '(adsız)', secureNote: 'Güvenli not', shown: (n, all) => `${n} / ${all}`, pick: 'Bir öğe seçin',
   },
   toast: {
+    restored: "Erişim geri yüklendi.", vaultRestored: "Kasa yedekten geri yüklendi.", backupSaved: "Yedek kaydedildi. Yalnızca kurtarma anahtarınızla açılır.",
     copied: (what) => `${what} kopyalandı, 30 sn sonra silinecek`,
     keyInFile: 'Anahtar, parolanızla kilitli bir dosyada. macOS artık sormayacak.',
     keyInKeychain: 'Anahtar yeniden Anahtar Zinciri’nde.',
@@ -58,6 +60,7 @@ const tr: Dict = {
     copyKey: 'Anahtarı kopyala', stored: 'Kurtarma anahtarını sakladım', open: 'Kasayı aç', recoveryKey: 'Kurtarma anahtarı',
   },
   settings: {
+    backup: "Yedek", backupSave: "Yedek kopya kaydet…", backupNote: "Kopyada tüm öğeler hâlâ şifreli olarak bulunur, anahtar yoktur. Yalnızca kurtarma anahtarınızla açılır; bu yüzden her diskte veya bulut klasöründe durabilir.", showKey: "Kurtarma anahtarını göster…", keyNote: "Bu anahtara sahip olan herkes tüm öğeleri okur. Kâğıtta veya çevrim dışı saklayın, asla yedeğin yanında değil.", savingBackup: "Yedek kaydediliyor…",
     title: 'Ayarlar', language: 'Dil', keyIn: 'Kasa anahtarı nerede dursun',
     keychain: 'macOS Anahtar Zinciri',
     keychainNote: 'macOS anahtarı korur: diğer uygulamalar önce sizden izin ister. Her KeyBook güncellemesinden sonra macOS bir kez daha sorar.',
@@ -132,7 +135,22 @@ const tr: Dict = {
     seedNote: 'İfade parola alanına, adresler aşağıdaki alana girer. İfadeyi herhangi bir cüzdana girince aynı adresler açılır; ek parola ifadesi ayarlanmadı.',
     bytes: 'Bayt', format: 'Biçim', restore: 'Önceki parolayı geri getir',
   },
+  recover: {
+    forgot: "Parolayı mı unuttunuz?",
+    useKey: "Kurtarma anahtarını kullan",
+    missing: "Bu Mac’te bu kasanın anahtarı yok: yeni bir Mac veya silinmiş bir anahtar zinciri. Kasayı oluştururken kaydettiğiniz kurtarma anahtarını girin.",
+    wrong: "Bu Mac’teki anahtar bu kasayı açmıyor. Kasayı oluştururken kaydettiğiniz kurtarma anahtarını girin.",
+    intro: "Kasayı oluştururken kaydettiğiniz kurtarma anahtarını girin, ardından yeni bir parola seçin.",
+    introKeychain: "Kasayı oluştururken kaydettiğiniz kurtarma anahtarını girin. KeyBook anahtarı macOS Anahtar Zinciri’ne geri koyar.",
+    keyLabel: "Kurtarma anahtarı",
+    restore: "Erişimi geri yükle",
+    restoring: "Anahtar denetleniyor ve erişim geri yükleniyor…",
+    fromBackup: "Yedekten geri yükle…",
+    backupIntro: (name: string) => "Kasayı \"" + name + "\" dosyasından geri yükleyin. O kasanın kurtarma anahtarını girin.",
+    restoreVault: "Kasayı geri yükle",
+  },
   errors: {
+    keyMissing: "Kasanın anahtarı bu Mac’te yok.", keyWrong: "Bu Mac’teki anahtar bu kasayı açmıyor.", notKey: "Bu bir kurtarma anahtarı değil. AGE-SECRET-KEY-1 ile başlar.", notThisVault: "Bu kurtarma anahtarı bu kasayı açmıyor.", notBackup: "Bu dosya bir KeyBook yedeği değil.",
     wrongPassword: 'Parola yanlış.',
     currentWrong: 'Geçerli parola yanlış.',
     locked: 'KeyBook kilitli',

@@ -27,7 +27,7 @@ nav{flex:1;overflow:auto;padding:0 10px}
 .nl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nn{color:var(--muted);font:11px var(--font-num)}
 .nav-h{margin:16px 10px 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.side-foot{padding:12px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.side-foot{padding:12px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .side-foot .ui-icon-btn{height:34px;color:var(--muted)}
 .side-foot .ui-icon-btn:hover{color:var(--text)}
 .side-foot .ui-icon-btn:disabled{opacity:.45}
@@ -236,3 +236,14 @@ button.danger-strong:hover{background:color-mix(in srgb,var(--danger) 12%,transp
 button.linkish{background:none;border:0;padding:6px 4px;color:var(--muted);cursor:default;text-decoration:underline;text-underline-offset:3px}
 button.linkish:hover{color:var(--text)}
 body:has(.delbar) .toast{bottom:92px}
+/* recovery: the link under the unlock button, the key field, the backup block of Settings */
+.wlink{background:none;border:0;padding:2px 4px;color:var(--muted);font-size:12px;cursor:default;text-decoration:underline;text-underline-offset:3px}
+.wlink:hover{color:var(--text)}
+.wlink:disabled{opacity:.45}
+.wform .opt-d{margin:0;text-align:left;width:100%}
+.rk-in .ui-textarea{font-size:12px;word-break:break-all}
+.sheet-sec .sheet-acts{margin:8px 0 0;padding:0}
+.sheet-sec .rk{margin:10px 0 0}
+.sheet-sec .sheet-warn{margin:8px 0 0}
+.sheet-sub.flat{padding:0}
+.sheet-sec .sheet-work{padding:10px 0 0}

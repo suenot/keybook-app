@@ -6,6 +6,7 @@ const p = plural('ko');
 const ko: Dict = {
   common: { close: '닫기', cancel: '취소', copy: '복사', show: '보기', hide: '숨기기', edit: '편집', delete: '삭제', save: '저장', done: '완료' },
   nav: {
+    lock: "KeyBook 잠그기",
     all: '모든 항목', fav: '즐겨찾기', otp: '2단계 인증 코드', login: '로그인', note: '보안 메모', folders: '폴더',
     import: '가져오기…', export: '내보내기…', settings: '설정…',
   },
@@ -14,6 +15,7 @@ const ko: Dict = {
     noName: '(이름 없음)', secureNote: '보안 메모', shown: (n, all) => `${n}/${all}`, pick: '항목을 선택하세요',
   },
   toast: {
+    restored: "접근이 복구되었습니다.", vaultRestored: "백업에서 보관함을 복구했습니다.", backupSaved: "백업을 저장했습니다. 복구 키로만 열 수 있습니다.",
     copied: (what) => `${what} 복사됨, 30초 후 지워집니다`,
     keyInFile: '키가 내 암호로 잠긴 파일에 있습니다. macOS가 더 이상 묻지 않습니다.',
     keyInKeychain: '키가 다시 키체인에 있습니다.',
@@ -58,6 +60,7 @@ const ko: Dict = {
     copyKey: '키 복사', stored: '복구 키를 보관했습니다', open: '보관함 열기', recoveryKey: '복구 키',
   },
   settings: {
+    backup: "백업", backupSave: "백업 사본 저장…", backupNote: "사본에는 모든 항목이 암호화된 채로 들어 있고 키는 없습니다. 복구 키로만 열 수 있으므로 어떤 디스크나 클라우드 폴더에 두어도 됩니다.", showKey: "복구 키 보기…", keyNote: "이 키를 가진 사람은 모든 항목을 읽을 수 있습니다. 종이나 오프라인에 보관하고 백업 옆에 두지 마세요.", savingBackup: "백업 저장 중…",
     title: '설정', language: '언어', keyIn: '보관함 키 위치',
     keychain: 'macOS 키체인',
     keychainNote: 'macOS가 키를 지킵니다. 다른 앱은 먼저 허락을 받아야 합니다. KeyBook을 업데이트할 때마다 macOS가 한 번 더 묻습니다.',
@@ -132,7 +135,22 @@ const ko: Dict = {
     seedNote: '구문은 암호 필드에, 주소는 아래 필드에 들어갑니다. 어느 지갑 앱에 구문을 입력해도 같은 주소가 열립니다. 추가 패스프레이즈는 설정되지 않았습니다.',
     bytes: '바이트', format: '형식', restore: '이전 암호로 되돌리기',
   },
+  recover: {
+    forgot: "암호를 잊으셨나요?",
+    useKey: "복구 키 사용",
+    missing: "이 Mac에는 이 보관함의 키가 없습니다. 새 Mac이거나 키체인이 지워졌을 수 있습니다. 보관함을 만들 때 저장한 복구 키를 입력하세요.",
+    wrong: "이 Mac의 키로는 이 보관함을 열 수 없습니다. 보관함을 만들 때 저장한 복구 키를 입력하세요.",
+    intro: "보관함을 만들 때 저장한 복구 키를 입력하고 새 암호를 정하세요.",
+    introKeychain: "보관함을 만들 때 저장한 복구 키를 입력하세요. KeyBook이 키를 macOS 키체인에 다시 넣습니다.",
+    keyLabel: "복구 키",
+    restore: "접근 복구",
+    restoring: "키를 확인하고 접근을 복구하는 중…",
+    fromBackup: "백업에서 복구…",
+    backupIntro: (name: string) => "\"" + name + "\"에서 보관함을 복구합니다. 그 보관함의 복구 키를 입력하세요.",
+    restoreVault: "보관함 복구",
+  },
   errors: {
+    keyMissing: "이 Mac에는 보관함 키가 없습니다.", keyWrong: "이 Mac의 키로는 이 보관함을 열 수 없습니다.", notKey: "복구 키가 아닙니다. 복구 키는 AGE-SECRET-KEY-1로 시작합니다.", notThisVault: "이 복구 키로는 이 보관함을 열 수 없습니다.", notBackup: "이 파일은 KeyBook 백업이 아닙니다.",
     wrongPassword: '암호가 틀렸습니다.',
     currentWrong: '현재 암호가 틀렸습니다.',
     locked: 'KeyBook이 잠겨 있습니다',

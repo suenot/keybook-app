@@ -6,6 +6,7 @@ const p = plural('ja');
 const ja: Dict = {
   common: { close: '閉じる', cancel: 'キャンセル', copy: 'コピー', show: '表示', hide: '非表示', edit: '編集', delete: '削除', save: '保存', done: '完了' },
   nav: {
+    lock: "KeyBookをロック",
     all: 'すべての項目', fav: 'お気に入り', otp: '確認コード', login: 'ログイン情報', note: 'セキュアメモ', folders: 'フォルダ',
     import: 'インポート…', export: 'エクスポート…', settings: '設定…',
   },
@@ -14,6 +15,7 @@ const ja: Dict = {
     noName: '（名前なし）', secureNote: 'セキュアメモ', shown: (n, all) => `${n}/${all}`, pick: '項目を選択してください',
   },
   toast: {
+    restored: "アクセスを復元しました。", vaultRestored: "バックアップからボルトを復元しました。", backupSaved: "バックアップを保存しました。開けるのはリカバリーキーだけです。",
     copied: (what) => `${what}をコピーしました。30秒後に消去されます`,
     keyInFile: '鍵はパスワードでロックしたファイルにあります。macOSが尋ねることはもうありません。',
     keyInKeychain: '鍵をキーチェーンに戻しました。',
@@ -58,6 +60,7 @@ const ja: Dict = {
     copyKey: '鍵をコピー', stored: 'リカバリーキーを保管しました', open: 'ボルトを開く', recoveryKey: 'リカバリーキー',
   },
   settings: {
+    backup: "バックアップ", backupSave: "バックアップを保存…", backupNote: "コピーにはすべての項目が暗号化されたまま入っていて、鍵は入っていません。開けるのはリカバリーキーだけなので、どのディスクやクラウドフォルダーに置いてもかまいません。", showKey: "リカバリーキーを表示…", keyNote: "この鍵を持つ人はすべての項目を読めます。紙かオフラインで保管し、バックアップと一緒に置かないでください。", savingBackup: "バックアップを保存しています…",
     title: '設定', language: '言語', keyIn: 'ボルトの鍵の保管場所',
     keychain: 'macOSキーチェーン',
     keychainNote: 'macOSが鍵を守ります。ほかのアプリは先にあなたの許可が必要です。KeyBookを更新するたびに、macOSがもう一度尋ねます。',
@@ -132,7 +135,22 @@ const ja: Dict = {
     seedNote: 'フレーズはパスワード欄に、アドレスは下の欄に入ります。どのウォレットアプリにフレーズを入力しても同じアドレスが開きます。追加のパスフレーズは設定されていません。',
     bytes: 'バイト', format: '形式', restore: '前のパスワードに戻す',
   },
+  recover: {
+    forgot: "パスワードを忘れましたか？",
+    useKey: "リカバリーキーを使う",
+    missing: "このMacにはこのボルトの鍵がありません（新しいMac、またはキーチェーンが消去された場合）。ボルト作成時に保存したリカバリーキーを入力してください。",
+    wrong: "このMacの鍵ではこのボルトを開けません。ボルト作成時に保存したリカバリーキーを入力してください。",
+    intro: "ボルト作成時に保存したリカバリーキーを入力し、新しいパスワードを決めてください。",
+    introKeychain: "ボルト作成時に保存したリカバリーキーを入力してください。KeyBookが鍵をmacOSキーチェーンに戻します。",
+    keyLabel: "リカバリーキー",
+    restore: "アクセスを復元",
+    restoring: "鍵を確認してアクセスを復元しています…",
+    fromBackup: "バックアップから復元…",
+    backupIntro: (name: string) => "「" + name + "」からボルトを復元します。そのボルトのリカバリーキーを入力してください。",
+    restoreVault: "ボルトを復元",
+  },
   errors: {
+    keyMissing: "このMacにはボルトの鍵がありません。", keyWrong: "このMacの鍵ではこのボルトを開けません。", notKey: "これはリカバリーキーではありません。リカバリーキーはAGE-SECRET-KEY-1で始まります。", notThisVault: "このリカバリーキーではこのボルトを開けません。", notBackup: "このファイルはKeyBookのバックアップではありません。",
     wrongPassword: 'パスワードが違います。',
     currentWrong: '現在のパスワードが違います。',
     locked: 'KeyBookはロックされています',

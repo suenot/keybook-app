@@ -2,11 +2,12 @@ import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount }
 import { api, blankEntry, type Entry, type KeyStore } from './api';
 import { Transfer, type Format, type Source } from './Transfer';
 import { Generator } from './Generator';
-import { Settings } from './Settings';
-import { Checkbox, ExportIcon, GearIcon, IconButton, ImportIcon, Input, PlusButton, Select, TextArea } from './ui';
+import { MIN, Settings, checkNew } from './Settings';
+import { Checkbox, ExportIcon, GearIcon, IconButton, ImportIcon, Input, LockIcon, PlusButton, Select, TextArea } from './ui';
 import { coinLogo, parseAddresses } from './wallet';
 import { iconFor, want } from './icons';
 import { errText, lang, t } from './i18n';
+import en from './i18n/en';
 
 type Filter = { t: 'all' } | { t: 'otp' } | { t: 'fav' } | { t: 'login' } | { t: 'note' } | { t: 'folder'; v: string };
 
@@ -34,6 +35,8 @@ export default function App() {
   const [lockMsg, setLockMsg] = createSignal('');
   const [unlocking, setUnlocking] = createSignal(false);
   const [needsPassword, setNeedsPassword] = createSignal(false);
+  /** The key store has no key for this vault, or a key that does not open it: ask for the recovery key. */
+  const [trouble, setTrouble] = createSignal<'' | 'missing' | 'wrong'>('');
   const [version, setVersion] = createSignal('');
   const [recovery, setRecovery] = createSignal<string | null>(null);
   const [entries, setEntries] = createSignal<Entry[]>([]);
@@ -69,6 +72,14 @@ export default function App() {
 
   // The vault key is not touched until the fingerprint is confirmed (key in the Keychain) or the
   // password is given (key in a file locked with a password).
+  /** True when the error says the key is missing or wrong; the lock screen then asks for the recovery key. */
+  const keyTrouble = (e: unknown) => {
+    const s = String(e);
+    const k = s === en.errors.keyMissing ? 'missing' : s === en.errors.keyWrong ? 'wrong' : '';
+    setTrouble(k);
+    return k !== '';
+  };
+
   const unlock = async () => {
     setUnlocking(true);
     setLockMsg('');
@@ -77,7 +88,7 @@ export default function App() {
       await reload();
       setLocked(false);
     } catch (e) {
-      setLockMsg(errText(e));
+      if (!keyTrouble(e)) setLockMsg(errText(e));
     }
     setUnlocking(false);
   };
@@ -92,9 +103,94 @@ export default function App() {
       setUnlocking(false);
       return true;
     } catch (e) {
-      setLockMsg(errText(e));
+      if (!keyTrouble(e)) setLockMsg(errText(e));
       setUnlocking(false);
       return false;
+    }
+  };
+
+  /** Puts the key back from the recovery key: into the key file with a new password, else the Keychain. */
+  const restoreAccess = async (key: string, password?: string) => {
+    setUnlocking(true);
+    try {
+      await atLeast(api.restoreKey(key, password ? 'file' : 'keychain', password));
+      setNeedsPassword(!!password);
+      await reload();
+      setTrouble('');
+      setLockMsg('');
+      setLocked(false);
+      say(t().toast.restored);
+      return null;
+    } catch (e) {
+      return errText(e);
+    } finally {
+      setUnlocking(false);
+    }
+  };
+
+  /** A new Mac: the vault from a backup copy, its key from the recovery key, into the Keychain. */
+  const restoreVault = async (path: string, key: string) => {
+    setBusy(true);
+    try {
+      await atLeast(api.restoreVault(path, key, 'keychain'));
+      setNeedsPassword(false);
+      await reload();
+      setInitialized(true);
+      setLocked(false);
+      say(t().toast.vaultRestored);
+      return null;
+    } catch (e) {
+      return errText(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Locks KeyBook again: the items leave the window and the key is forgotten until the next unlock. */
+  const lockNow = async () => {
+    try {
+      await api.lock();
+    } catch (e) {
+      say(errText(e));
+      return;
+    }
+    setSettings(false);
+    setTransfer(null);
+    setAsking(null);
+    setDraft(null);
+    setSelId(null);
+    setEntries([]);
+    setCodes({});
+    setLockMsg('');
+    setTrouble('');
+    try {
+      setNeedsPassword((await api.status()).password);
+    } catch {
+      /* keep the last known mode */
+    }
+    setLocked(true);
+  };
+
+  const backup = async () => {
+    const path = await api.pickSave(await api.backupName());
+    if (!path) return null;
+    setBusy(true);
+    try {
+      await atLeast(api.backupVault(path));
+      say(t().toast.backupSaved);
+      return null;
+    } catch (e) {
+      return errText(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const showKey = async () => {
+    try {
+      return { key: await api.recoveryKey() };
+    } catch (e) {
+      return { err: errText(e) };
     }
   };
 
@@ -208,6 +304,11 @@ export default function App() {
     if (e.metaKey && e.key === ',' && initialized() && !locked() && !recovery()) {
       e.preventDefault();
       openSettings();
+    }
+    // Cmd+L locks KeyBook, as Lock Screen does for the Mac.
+    if (e.metaKey && !e.shiftKey && e.key.toLowerCase() === 'l' && initialized() && !locked() && !recovery()) {
+      e.preventDefault();
+      void lockNow();
     }
   };
   window.addEventListener('keydown', onKey);
@@ -354,8 +455,8 @@ export default function App() {
 
   return (
     <Show when={ready()} fallback={<div class="boot" />}>
-      <Show when={!(initialized() && locked() && !recovery())} fallback={<Locked version={version()} busy={unlocking()} msg={lockMsg()} password={needsPassword()} onUnlock={unlock} onPassword={unlockWithPassword} />}>
-      <Show when={initialized() && !recovery()} fallback={<Welcome created={!!recovery()} recovery={recovery()} busy={busy()} onCreate={createVault} onDone={() => { setRecovery(null); reload(); }} onCopy={(v) => copy(v, t().welcome.recoveryKey)} />}>
+      <Show when={!(initialized() && locked() && !recovery())} fallback={<Locked version={version()} busy={unlocking()} msg={lockMsg()} password={needsPassword()} trouble={trouble()} onUnlock={unlock} onPassword={unlockWithPassword} onRestore={restoreAccess} onBack={() => setTrouble('')} />}>
+      <Show when={initialized() && !recovery()} fallback={<Welcome created={!!recovery()} recovery={recovery()} busy={busy()} onCreate={createVault} onRestore={restoreVault} onDone={() => { setRecovery(null); reload(); }} onCopy={(v) => copy(v, t().welcome.recoveryKey)} />}>
         <div class="app">
           <aside class="side">
             <div class="drag" data-tauri-drag-region />
@@ -379,6 +480,7 @@ export default function App() {
               <IconButton title={t().nav.import} disabled={busy()} onClick={() => setTransfer('import')}><ImportIcon /></IconButton>
               <IconButton title={t().nav.export} disabled={busy()} onClick={() => setTransfer('export')}><ExportIcon /></IconButton>
               <IconButton title={t().nav.settings} disabled={busy()} onClick={openSettings}><GearIcon /></IconButton>
+              <IconButton title={t().nav.lock + ' (⌘L)'} disabled={busy()} onClick={() => void lockNow()}><LockIcon /></IconButton>
             </div>
           </aside>
 
@@ -434,7 +536,7 @@ export default function App() {
         {(m) => <Transfer mode={m()} busy={busy()} onImport={doImport} onExport={doExport} onClose={() => setTransfer(null)} />}
       </Show>
       <Show when={settings()}>
-        <Settings store={keyStore()} busy={busy()} onMove={moveKey} onChangePassword={changeKeyPassword} onClose={() => setSettings(false)} />
+        <Settings store={keyStore()} busy={busy()} onMove={moveKey} onChangePassword={changeKeyPassword} onBackup={backup} onShowKey={showKey} onCopyKey={(k) => copy(k, t().welcome.recoveryKey)} onClose={() => setSettings(false)} />
       </Show>
       <Show when={toast()}><div class="toast">{toast()}</div></Show>
       </Show>
@@ -442,8 +544,22 @@ export default function App() {
   );
 }
 
-function Locked(p: { version: string; busy: boolean; msg: string; password: boolean; onUnlock: () => void; onPassword: (pw: string) => Promise<boolean> }) {
+function Locked(p: {
+  version: string;
+  busy: boolean;
+  msg: string;
+  password: boolean;
+  trouble: '' | 'missing' | 'wrong';
+  onUnlock: () => void;
+  onPassword: (pw: string) => Promise<boolean>;
+  onRestore: (key: string, password?: string) => Promise<string | null>;
+  onBack: () => void;
+}) {
   const [pw, setPw] = createSignal('');
+  /** The user asked for the recovery form ("Forgot the password?", "Use the recovery key"). */
+  const [asked, setAsked] = createSignal(false);
+  const intro = () =>
+    p.trouble === 'missing' ? t().recover.missing : p.trouble === 'wrong' ? t().recover.wrong : p.password ? t().recover.intro : t().recover.introKeychain;
   const submit = async (e: SubmitEvent) => {
     e.preventDefault();
     if (!pw() || p.busy) return;
@@ -456,25 +572,83 @@ function Locked(p: { version: string; busy: boolean; msg: string; password: bool
         <img src="/logo.svg" alt="" class="wlogo" />
         <h1>KeyBook</h1>
         <Show
-          when={p.password}
+          when={!(asked() || p.trouble)}
           fallback={
-            <>
-              <p>{p.busy ? t().lock.touch : t().lock.locked}</p>
-              <Show when={p.msg}><p class="lockerr">{p.msg}</p></Show>
-              <button class="primary wide" disabled={p.busy} onClick={p.onUnlock}>{t().lock.fingerprint}</button>
-            </>
+            <Recover
+              intro={intro()}
+              file={p.password}
+              busy={p.busy}
+              submit={t().recover.restore}
+              onRestore={p.onRestore}
+              onBack={() => {
+                setAsked(false);
+                p.onBack();
+              }}
+            />
           }
         >
-          <form class="wform" onSubmit={submit}>
-            <p>{p.busy ? t().lock.checking : t().lock.enter}</p>
-            <Input type="password" aria-label={t().lock.passwordLabel} value={pw()} onChange={setPw} autofocus />
-            <Show when={p.msg}><p class="lockerr" role="alert">{p.msg}</p></Show>
-            <button type="submit" class="primary wide" disabled={p.busy || !pw()}>{t().lock.unlock}</button>
-          </form>
+          <Show
+            when={p.password}
+            fallback={
+              <>
+                <p>{p.busy ? t().lock.touch : t().lock.locked}</p>
+                <Show when={p.msg}><p class="lockerr">{p.msg}</p></Show>
+                <button class="primary wide" disabled={p.busy} onClick={p.onUnlock}>{t().lock.fingerprint}</button>
+              </>
+            }
+          >
+            <form class="wform" onSubmit={submit}>
+              <p>{p.busy ? t().lock.checking : t().lock.enter}</p>
+              <Input type="password" aria-label={t().lock.passwordLabel} value={pw()} onChange={setPw} autofocus />
+              <Show when={p.msg}><p class="lockerr" role="alert">{p.msg}</p></Show>
+              <button type="submit" class="primary wide" disabled={p.busy || !pw()}>{t().lock.unlock}</button>
+            </form>
+          </Show>
+          <button class="wlink" disabled={p.busy} onClick={() => setAsked(true)}>{p.password ? t().recover.forgot : t().recover.useKey}</button>
         </Show>
         <Show when={p.version}><span class="ver">v{p.version}</span></Show>
       </div>
     </div>
+  );
+}
+
+/** The recovery key form: the key, and a new password when the key goes to a file. */
+function Recover(p: {
+  intro: string;
+  file: boolean;
+  busy: boolean;
+  submit: string;
+  onRestore: (key: string, password?: string) => Promise<string | null>;
+  onBack: () => void;
+}) {
+  const [key, setKey] = createSignal('');
+  const [a, setA] = createSignal('');
+  const [b, setB] = createSignal('');
+  const [err, setErr] = createSignal('');
+  const send = async (e: SubmitEvent) => {
+    e.preventDefault();
+    if (p.busy || !key().trim()) return;
+    if (p.file) {
+      const bad = checkNew(a(), b());
+      if (bad) return setErr(bad);
+    }
+    setErr('');
+    const r = await p.onRestore(key(), p.file ? a() : undefined);
+    if (r) setErr(r);
+  };
+  return (
+    <form class="wform" onSubmit={send}>
+      <p>{p.busy ? t().recover.restoring : p.intro}</p>
+      <TextArea class="rk-in" label={t().recover.keyLabel} value={key()} onChange={setKey} rows={2} mono />
+      <Show when={p.file}>
+        <Input type="password" label={t().settings.newPassword} value={a()} onChange={setA} />
+        <Input type="password" label={t().settings.repeat} value={b()} onChange={setB} />
+        <p class="opt-d">{t().settings.rule(MIN)}</p>
+      </Show>
+      <Show when={err()}><p class="lockerr" role="alert">{err()}</p></Show>
+      <button type="submit" class="primary wide" disabled={p.busy || !key().trim() || (p.file && (!a() || !b()))}>{p.submit}</button>
+      <button type="button" class="wlink" disabled={p.busy} onClick={p.onBack}>{t().common.cancel}</button>
+    </form>
   );
 }
 
@@ -739,8 +913,22 @@ function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: (
   );
 }
 
-function Welcome(p: { created: boolean; recovery: string | null; busy: boolean; onCreate: () => void; onDone: () => void; onCopy: (v: string) => void }) {
+function Welcome(p: {
+  created: boolean;
+  recovery: string | null;
+  busy: boolean;
+  onCreate: () => void;
+  onRestore: (path: string, key: string) => Promise<string | null>;
+  onDone: () => void;
+  onCopy: (v: string) => void;
+}) {
   const [ok, setOk] = createSignal(false);
+  /** The backup file picked for "Restore from a backup", while its key is asked. */
+  const [backup, setBackup] = createSignal<string | null>(null);
+  const pickBackup = async () => {
+    const path = await api.pickBackup();
+    if (path) setBackup(path);
+  };
   return (
     <div class="welcome">
       <div class="drag" data-tauri-drag-region />
@@ -758,8 +946,24 @@ function Welcome(p: { created: boolean; recovery: string | null; busy: boolean; 
             <button class="primary wide" disabled={!ok()} onClick={p.onDone}>{t().welcome.open}</button>
           </>
         }>
-          <p>{t().welcome.intro}</p>
-          <button class="primary wide" disabled={p.busy} onClick={p.onCreate}>{t().welcome.create}</button>
+          <Show when={backup()} fallback={
+            <>
+              <p>{t().welcome.intro}</p>
+              <button class="primary wide" disabled={p.busy} onClick={p.onCreate}>{t().welcome.create}</button>
+              <button class="wlink" disabled={p.busy} onClick={pickBackup}>{t().recover.fromBackup}</button>
+            </>
+          }>
+            {(path) => (
+              <Recover
+                intro={t().recover.backupIntro(path().split('/').pop() ?? path())}
+                file={false}
+                busy={p.busy}
+                submit={t().recover.restoreVault}
+                onRestore={(key) => p.onRestore(path(), key)}
+                onBack={() => setBackup(null)}
+              />
+            )}
+          </Show>
         </Show>
       </div>
     </div>

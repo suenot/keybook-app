@@ -56,6 +56,8 @@ export interface GenSpec {
 }
 /** Where the vault key is kept (keybook-core identity::StoreInfo). */
 export interface KeyStore { kind: 'keychain' | 'file'; path: string | null; file: string; fixed: boolean; locked: boolean }
+/** A restored vault key: where it went, and old key copies set aside to make room (keybook-core vault::Restored). */
+export interface Restored { store: KeyStore; kept: string[] }
 export interface ImportReport { source: string; rows: number; imported: number; merged_2fa: number; duplicates: number; already_in_vault: number; skipped: number }
 
 export const api = {
@@ -64,6 +66,12 @@ export const api = {
   unlockPassword: (password: string) => invoke<void>('unlock_password', { password }),
   init: () => invoke<string>('vault_init'),
   recoveryKey: () => invoke<string>('recovery_key'),
+  lock: () => invoke<void>('lock'),
+  restoreKey: (key: string, to: KeyStore['kind'], password?: string) => invoke<Restored>('restore_key', { key, to, password: password ?? null }),
+  restoreVault: (backup: string, key: string, to: KeyStore['kind'], password?: string) =>
+    invoke<Restored>('restore_vault', { backup, key, to, password: password ?? null }),
+  backupVault: (path: string) => invoke<number>('backup_vault', { path }),
+  backupName: () => invoke<string>('backup_name'),
   list: () => invoke<Entry[]>('list_entries'),
   save: (entry: Entry) => invoke<Entry>('save_entry', { entry }),
   remove: (id: string) => invoke<void>('delete_entry', { id }),
@@ -79,6 +87,10 @@ export const api = {
   totpCodes: (items: { id: string; totp: string }[]) => invoke<OtpCode[]>('totp_codes', { items }),
   pickFile: async () => {
     const p = await open({ multiple: false, filters: [{ name: t().transfer.fileKind, extensions: ['csv', 'json', 'txt'] }] });
+    return typeof p === 'string' ? p : null;
+  },
+  pickBackup: async () => {
+    const p = await open({ multiple: false, filters: [{ name: 'KeyBook', extensions: ['toml'] }] });
     return typeof p === 'string' ? p : null;
   },
   pickSave: async (name: string) => {

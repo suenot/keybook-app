@@ -6,6 +6,7 @@ const p = plural('en');
 const en = {
   common: { close: 'Close', cancel: 'Cancel', copy: 'Copy', show: 'Show', hide: 'Hide', edit: 'Edit', delete: 'Delete', save: 'Save', done: 'Done' },
   nav: {
+    lock: "Lock KeyBook",
     all: 'All items', fav: 'Favorites', otp: 'Two-factor codes', login: 'Logins', note: 'Secure notes', folders: 'Folders',
     import: 'Import…', export: 'Export…', settings: 'Settings…',
   },
@@ -14,6 +15,7 @@ const en = {
     noName: '(no name)', secureNote: 'Secure note', shown: (n: number, all: number) => `${n} of ${all}`, pick: 'Select an item',
   },
   toast: {
+    restored: "Access restored.", vaultRestored: "The vault is restored from the backup.", backupSaved: "Backup saved. It opens only with your recovery key.",
     copied: (what: string) => `${what} copied, clears in 30s`,
     keyInFile: 'The key is in a file locked with your password. macOS will not ask for it again.',
     keyInKeychain: 'The key is back in the Keychain.',
@@ -58,6 +60,7 @@ const en = {
     copyKey: 'Copy key', stored: 'I stored the recovery key', open: 'Open vault', recoveryKey: 'Recovery key',
   },
   settings: {
+    backup: "Backup", backupSave: "Save a backup copy…", backupNote: "The copy holds every item, still encrypted, and no key. It opens only with your recovery key, so it can go on any drive or into any cloud folder.", showKey: "Show recovery key…", keyNote: "Whoever has this key reads every item. Keep it on paper or offline, never next to the backup.", savingBackup: "Saving the backup…",
     title: 'Settings', language: 'Language', keyIn: 'Keep the vault key in',
     keychain: 'macOS Keychain',
     keychainNote: 'macOS guards the key: other apps have to ask you first. After each KeyBook update, macOS asks once more.',
@@ -132,7 +135,22 @@ const en = {
     seedNote: 'The phrase goes into the password field, the addresses into the field below. Enter the phrase in any wallet app to open the same addresses; no extra passphrase is set.',
     bytes: 'Bytes', format: 'Format', restore: 'Put back the previous password',
   },
+  recover: {
+    forgot: "Forgot the password?",
+    useKey: "Use the recovery key",
+    missing: "This Mac has no key for this vault: a new Mac or a wiped Keychain. Enter the recovery key you saved when you created the vault.",
+    wrong: "The key on this Mac does not open this vault. Enter the recovery key you saved when you created the vault.",
+    intro: "Enter the recovery key you saved when you created the vault, then choose a new password.",
+    introKeychain: "Enter the recovery key you saved when you created the vault. KeyBook puts the key back into the macOS Keychain.",
+    keyLabel: "Recovery key",
+    restore: "Restore access",
+    restoring: "Checking the key and restoring access…",
+    fromBackup: "Restore from a backup…",
+    backupIntro: (name: string) => "Restore the vault from \"" + name + "\". Enter the recovery key of that vault.",
+    restoreVault: "Restore vault",
+  },
   errors: {
+    keyMissing: "The vault key is not on this Mac.", keyWrong: "The key on this Mac does not open this vault.", notKey: "This is not a recovery key. It starts with AGE-SECRET-KEY-1.", notThisVault: "This recovery key does not open this vault.", notBackup: "This file is not a KeyBook backup.",
     wrongPassword: 'Wrong password.',
     currentWrong: 'The current password is wrong.',
     locked: 'KeyBook is locked',

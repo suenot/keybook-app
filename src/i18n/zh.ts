@@ -6,6 +6,7 @@ const p = plural('zh');
 const zh: Dict = {
   common: { close: '关闭', cancel: '取消', copy: '复制', show: '显示', hide: '隐藏', edit: '编辑', delete: '删除', save: '保存', done: '完成' },
   nav: {
+    lock: "锁定 KeyBook",
     all: '所有项目', fav: '收藏', otp: '双重验证码', login: '登录信息', note: '安全备忘录', folders: '文件夹',
     import: '导入…', export: '导出…', settings: '设置…',
   },
@@ -14,6 +15,7 @@ const zh: Dict = {
     noName: '（无名称）', secureNote: '安全备忘录', shown: (n, all) => `${n} / ${all}`, pick: '选择一个项目',
   },
   toast: {
+    restored: "访问已恢复。", vaultRestored: "保险库已从备份恢复。", backupSaved: "备份已保存。只有你的恢复密钥能打开它。",
     copied: (what) => `已复制${what}，30 秒后清除`,
     keyInFile: '密钥保存在用你的密码锁定的文件中。macOS 不会再询问。',
     keyInKeychain: '密钥已移回钥匙串。',
@@ -58,6 +60,7 @@ const zh: Dict = {
     copyKey: '复制密钥', stored: '我已保存恢复密钥', open: '打开保险库', recoveryKey: '恢复密钥',
   },
   settings: {
+    backup: "备份", backupSave: "保存备份副本…", backupNote: "副本包含所有条目，仍然是加密的，且不含密钥。只有你的恢复密钥能打开它，所以可以放在任何磁盘或云文件夹里。", showKey: "显示恢复密钥…", keyNote: "拿到这个密钥的人能读取所有条目。请写在纸上或离线保存，绝不要和备份放在一起。", savingBackup: "正在保存备份…",
     title: '设置', language: '语言', keyIn: '保险库密钥存放在',
     keychain: 'macOS 钥匙串',
     keychainNote: 'macOS 会保护密钥：其他应用必须先征得你的同意。每次 KeyBook 更新后，macOS 会再询问一次。',
@@ -132,7 +135,22 @@ const zh: Dict = {
     seedNote: '助记词填入密码字段，地址填入下方字段。在任何钱包中输入助记词都能打开相同的地址；未设置额外密码短语。',
     bytes: '字节', format: '格式', restore: '恢复之前的密码',
   },
+  recover: {
+    forgot: "忘记密码？",
+    useKey: "使用恢复密钥",
+    missing: "这台 Mac 上没有这个保险库的密钥：可能是新 Mac 或钥匙串被清空。请输入创建保险库时保存的恢复密钥。",
+    wrong: "这台 Mac 上的密钥打不开这个保险库。请输入创建保险库时保存的恢复密钥。",
+    intro: "输入创建保险库时保存的恢复密钥，然后设置新密码。",
+    introKeychain: "输入创建保险库时保存的恢复密钥。KeyBook 会把密钥放回 macOS 钥匙串。",
+    keyLabel: "恢复密钥",
+    restore: "恢复访问",
+    restoring: "正在检查密钥并恢复访问…",
+    fromBackup: "从备份恢复…",
+    backupIntro: (name: string) => "从“" + name + "”恢复保险库。请输入该保险库的恢复密钥。",
+    restoreVault: "恢复保险库",
+  },
   errors: {
+    keyMissing: "这台 Mac 上没有保险库的密钥。", keyWrong: "这台 Mac 上的密钥打不开这个保险库。", notKey: "这不是恢复密钥。恢复密钥以 AGE-SECRET-KEY-1 开头。", notThisVault: "这个恢复密钥打不开这个保险库。", notBackup: "这个文件不是 KeyBook 备份。",
     wrongPassword: '密码错误。',
     currentWrong: '当前密码错误。',
     locked: 'KeyBook 已锁定',

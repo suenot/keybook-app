@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-17
+
+### Added
+- Lock button in the sidebar footer (padlock, ⌘L). KeyBook forgets the key and the key file password, the items leave the window, and the lock screen comes back.
+- "Forgot the password?" (key file) and "Use the recovery key" (Keychain) on the lock screen. Paste the recovery key, choose a new password for a key file, and the vault opens again. The old key is renamed, not deleted.
+- When the key on this Mac is missing, or is a key that does not open this vault, the lock screen says so and asks for the recovery key, instead of a raw error.
+- First start: "Restore from a backup…". Pick a backup copy, paste the recovery key, and the vault comes back with its key in the Keychain. This is the way onto a new Mac.
+- Settings, Backup: "Save a backup copy…" writes "KeyBook backup <date>.toml" wherever you choose (a drive, a cloud folder). Entries stay encrypted, and only the recovery key opens the copy. "Show recovery key" shows it after your fingerprint, with Copy.
+
+### Changed
+- Showing the recovery key asks for the fingerprint first.
+- keybook-core 0.13.0.
+
 ## [0.15.2] - 2026-12-16
 
 ### Fixed

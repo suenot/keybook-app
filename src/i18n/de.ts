@@ -6,6 +6,7 @@ const p = plural('de');
 const de: Dict = {
   common: { close: 'Schließen', cancel: 'Abbrechen', copy: 'Kopieren', show: 'Anzeigen', hide: 'Ausblenden', edit: 'Bearbeiten', delete: 'Löschen', save: 'Speichern', done: 'Fertig' },
   nav: {
+    lock: "KeyBook sperren",
     all: 'Alle Einträge', fav: 'Favoriten', otp: 'Zwei-Faktor-Codes', login: 'Logins', note: 'Sichere Notizen', folders: 'Ordner',
     import: 'Importieren…', export: 'Exportieren…', settings: 'Einstellungen…',
   },
@@ -14,6 +15,7 @@ const de: Dict = {
     noName: '(ohne Namen)', secureNote: 'Sichere Notiz', shown: (n, all) => `${n} von ${all}`, pick: 'Eintrag auswählen',
   },
   toast: {
+    restored: "Zugriff wiederhergestellt.", vaultRestored: "Der Tresor ist aus der Sicherung wiederhergestellt.", backupSaved: "Sicherung gespeichert. Sie öffnet sich nur mit deinem Wiederherstellungsschlüssel.",
     copied: (what) => `${what} kopiert, wird in 30 s gelöscht`,
     keyInFile: 'Der Schlüssel liegt in einer Datei, die mit deinem Passwort gesperrt ist. macOS fragt nicht mehr danach.',
     keyInKeychain: 'Der Schlüssel ist wieder im Schlüsselbund.',
@@ -58,6 +60,7 @@ const de: Dict = {
     copyKey: 'Schlüssel kopieren', stored: 'Wiederherstellungsschlüssel gesichert', open: 'Tresor öffnen', recoveryKey: 'Wiederherstellungsschlüssel',
   },
   settings: {
+    backup: "Sicherung", backupSave: "Sicherungskopie speichern…", backupNote: "Die Kopie enthält alle Einträge, weiter verschlüsselt, und keinen Schlüssel. Sie öffnet sich nur mit deinem Wiederherstellungsschlüssel und darf daher auf jedes Laufwerk und in jeden Cloud-Ordner.", showKey: "Wiederherstellungsschlüssel anzeigen…", keyNote: "Wer diesen Schlüssel hat, liest jeden Eintrag. Bewahre ihn auf Papier oder offline auf, nie neben der Sicherung.", savingBackup: "Sicherung wird gespeichert…",
     title: 'Einstellungen', language: 'Sprache', keyIn: 'Wo der Tresorschlüssel liegt',
     keychain: 'macOS-Schlüsselbund',
     keychainNote: 'macOS schützt den Schlüssel: Andere Apps müssen dich erst fragen. Nach jedem KeyBook-Update fragt macOS noch einmal.',
@@ -132,7 +135,22 @@ const de: Dict = {
     seedNote: 'Die Phrase kommt ins Passwortfeld, die Adressen ins Feld darunter. Gib die Phrase in eine beliebige Wallet-App ein, um dieselben Adressen zu öffnen; eine zusätzliche Passphrase ist nicht gesetzt.',
     bytes: 'Bytes', format: 'Format', restore: 'Vorheriges Passwort zurückholen',
   },
+  recover: {
+    forgot: "Passwort vergessen?",
+    useKey: "Mit Wiederherstellungsschlüssel öffnen",
+    missing: "Auf diesem Mac liegt kein Schlüssel für diesen Tresor: ein neuer Mac oder ein geleerter Schlüsselbund. Gib den Wiederherstellungsschlüssel ein, den du beim Anlegen des Tresors gesichert hast.",
+    wrong: "Der Schlüssel auf diesem Mac öffnet diesen Tresor nicht. Gib den Wiederherstellungsschlüssel ein, den du beim Anlegen des Tresors gesichert hast.",
+    intro: "Gib den Wiederherstellungsschlüssel ein, den du beim Anlegen des Tresors gesichert hast, und wähle ein neues Passwort.",
+    introKeychain: "Gib den Wiederherstellungsschlüssel ein, den du beim Anlegen des Tresors gesichert hast. KeyBook legt den Schlüssel wieder in den macOS-Schlüsselbund.",
+    keyLabel: "Wiederherstellungsschlüssel",
+    restore: "Zugriff wiederherstellen",
+    restoring: "Schlüssel wird geprüft, Zugriff wird wiederhergestellt…",
+    fromBackup: "Aus Sicherung wiederherstellen…",
+    backupIntro: (name: string) => "Tresor aus \"" + name + "\" wiederherstellen. Gib den Wiederherstellungsschlüssel dieses Tresors ein.",
+    restoreVault: "Tresor wiederherstellen",
+  },
   errors: {
+    keyMissing: "Auf diesem Mac liegt kein Schlüssel für den Tresor.", keyWrong: "Der Schlüssel auf diesem Mac öffnet diesen Tresor nicht.", notKey: "Das ist kein Wiederherstellungsschlüssel. Er beginnt mit AGE-SECRET-KEY-1.", notThisVault: "Dieser Wiederherstellungsschlüssel öffnet diesen Tresor nicht.", notBackup: "Diese Datei ist keine KeyBook-Sicherung.",
     wrongPassword: 'Falsches Passwort.',
     currentWrong: 'Das aktuelle Passwort ist falsch.',
     locked: 'KeyBook ist gesperrt',

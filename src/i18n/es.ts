@@ -6,6 +6,7 @@ const p = plural('es');
 const es: Dict = {
   common: { close: 'Cerrar', cancel: 'Cancelar', copy: 'Copiar', show: 'Mostrar', hide: 'Ocultar', edit: 'Editar', delete: 'Eliminar', save: 'Guardar', done: 'Listo' },
   nav: {
+    lock: "Bloquear KeyBook",
     all: 'Todos los elementos', fav: 'Favoritos', otp: 'Códigos 2FA', login: 'Inicios de sesión', note: 'Notas seguras', folders: 'Carpetas',
     import: 'Importar…', export: 'Exportar…', settings: 'Ajustes…',
   },
@@ -14,6 +15,7 @@ const es: Dict = {
     noName: '(sin nombre)', secureNote: 'Nota segura', shown: (n, all) => `${n} de ${all}`, pick: 'Selecciona un elemento',
   },
   toast: {
+    restored: "Acceso restablecido.", vaultRestored: "La bóveda se restauró desde la copia.", backupSaved: "Copia guardada. Solo se abre con tu clave de recuperación.",
     copied: (what) => `${what}: copiado, se borra en 30 s`,
     keyInFile: 'La clave está en un archivo protegido con tu contraseña. macOS no volverá a pedirla.',
     keyInKeychain: 'La clave vuelve a estar en el llavero.',
@@ -58,6 +60,7 @@ const es: Dict = {
     copyKey: 'Copiar clave', stored: 'Ya guardé la clave de recuperación', open: 'Abrir bóveda', recoveryKey: 'Clave de recuperación',
   },
   settings: {
+    backup: "Copia de seguridad", backupSave: "Guardar una copia de seguridad…", backupNote: "La copia contiene todos los elementos, aún cifrados, y ninguna clave. Solo se abre con tu clave de recuperación, así que puede ir a cualquier disco o carpeta en la nube.", showKey: "Mostrar clave de recuperación…", keyNote: "Quien tenga esta clave lee todos los elementos. Guárdala en papel o sin conexión, nunca junto a la copia.", savingBackup: "Guardando la copia…",
     title: 'Ajustes', language: 'Idioma', keyIn: 'Guardar la clave de la bóveda en',
     keychain: 'Llavero de macOS',
     keychainNote: 'macOS protege la clave: otras apps tienen que pedirte permiso primero. Tras cada actualización de KeyBook, macOS vuelve a preguntar una vez.',
@@ -132,7 +135,22 @@ const es: Dict = {
     seedNote: 'La frase va al campo de contraseña y las direcciones al campo de abajo. Introduce la frase en cualquier cartera para abrir las mismas direcciones; no hay frase de contraseña adicional.',
     bytes: 'Bytes', format: 'Formato', restore: 'Recuperar la contraseña anterior',
   },
+  recover: {
+    forgot: "¿Olvidaste la contraseña?",
+    useKey: "Usar la clave de recuperación",
+    missing: "Este Mac no tiene la clave de esta bóveda: un Mac nuevo o un llavero borrado. Introduce la clave de recuperación que guardaste al crear la bóveda.",
+    wrong: "La clave de este Mac no abre esta bóveda. Introduce la clave de recuperación que guardaste al crear la bóveda.",
+    intro: "Introduce la clave de recuperación que guardaste al crear la bóveda y elige una contraseña nueva.",
+    introKeychain: "Introduce la clave de recuperación que guardaste al crear la bóveda. KeyBook devuelve la clave al llavero de macOS.",
+    keyLabel: "Clave de recuperación",
+    restore: "Restablecer acceso",
+    restoring: "Comprobando la clave y restableciendo el acceso…",
+    fromBackup: "Restaurar desde una copia…",
+    backupIntro: (name: string) => "Restaurar la bóveda desde \"" + name + "\". Introduce la clave de recuperación de esa bóveda.",
+    restoreVault: "Restaurar bóveda",
+  },
   errors: {
+    keyMissing: "La clave de la bóveda no está en este Mac.", keyWrong: "La clave de este Mac no abre esta bóveda.", notKey: "Esto no es una clave de recuperación. Empieza por AGE-SECRET-KEY-1.", notThisVault: "Esta clave de recuperación no abre esta bóveda.", notBackup: "Este archivo no es una copia de KeyBook.",
     wrongPassword: 'Contraseña incorrecta.',
     currentWrong: 'La contraseña actual es incorrecta.',
     locked: 'KeyBook está bloqueado',
