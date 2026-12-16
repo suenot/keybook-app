@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-16
+
+### Fixed
+- With core 0.12.1, the `keybook` CLI and its MCP server follow the vault key when it moves. An agent session started before the key went from the Keychain into the password-locked key file failed every call with "vault identity not found in the identity store"; now it finds the key file and asks for the password. Agent sessions already running keep the old binary in memory: reconnect KeyBook in them once (in Claude Code: /mcp).
+
 ## [0.15.1] - 2026-12-16
 
 ### Changed
