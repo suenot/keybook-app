@@ -164,3 +164,21 @@ Buttons: "Delete" (same word as the header button; red) and "Cancel".
 No-ask button, variants: "Delete, and don't ask for 5 min" (chosen: says what this click does now and what changes after); "Don't ask for 5 minutes" (hides that it deletes now); "Delete without asking for 5 min"; "Stop asking for 5 min"; "Delete and turn off warnings for 5 min"; "Skip this question for 5 min"; "Delete all without asking (5 min)". Shown as a quiet link so the plain Delete stays the main answer.
 After a delete, variants: `"{name}" deleted` + "Undo" (chosen: past tense of the same verb, the name again); "Deleted. Undo?"; ""{name}" is gone"; ""{name}" removed from the vault".
 Mode line, variants: "Deleting without asking, {m:ss} left" + "Ask again" (chosen: names the state in the words of the button that started it); "Warnings off for {m:ss}"; "Quick delete on, {m:ss} left"; "No confirmations for {m:ss}". Button: "Ask again" (chosen) over "Turn off", "Stop", "Ask before deleting".
+
+## Settings: site icons (0.14.0)
+
+Request: items should show the favicons of their own sites, taken from the sites, cached per user, in the best quality available.
+
+Meanings, picked:
+1. What the switch does: the icons in the list come from the sites themselves.
+2. The cost: each site, and the network on the way, sees this Mac ask, so the list of sites leaks to them.
+3. What never goes out: logins and passwords.
+4. Off cleans up: the saved icons are deleted.
+Dropped: how the best icon is chosen (SVG, manifest; the user sees the result); refresh periods; where the cache lives; "no cookies" (true, but adds no decision).
+
+Label, variants: "Show site icons" (chosen: the owner's words, says what appears); "Site icons"; "Load icons from sites"; "Fetch favicons"; "Icons from websites"; "Download site icons"; "Show website logos"; "Use site favicons"; "Icons for items"; "Get icons from each site".
+Note, variants:
+- "Each icon is loaded from its own site, so that site and your network can see this Mac visit it. Logins and passwords are never sent. Turning this off deletes the saved icons." (chosen: meanings 2, 3 and 4, one sentence each)
+- "Icons come straight from each site. The site learns that this Mac asked; nothing from the vault goes with it."
+- "KeyBook asks each site for its icon once a month. Turn this off to keep your list of sites to yourself."
+- "Sites and your DNS provider see a request for each icon. Off: no requests, saved icons deleted."

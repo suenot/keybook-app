@@ -2,6 +2,9 @@ use keybook_core::identity::{self, IdentityStore, SecretString, StoreInfo};
 use keybook_core::{auth, export, import, Entry, Vault};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
+use tauri::Manager;
+
+mod icons;
 
 /// Set once the user opened KeyBook at start: with the fingerprint (key in the Keychain) or with the
 /// password of the key file. Until then no command touches the vault, so the key is not read and
@@ -213,11 +216,43 @@ async fn export_vault(format: String, path: String) -> Result<usize, String> {
     .map_err(err)?
 }
 
+/// The icon of a vault item's site as a data URL, or None for a letter tile. Comes from the cache
+/// when it is fresh, else straight from the site (icons.rs). A site that does not answer keeps
+/// its old icon.
+#[tauri::command]
+async fn site_icon(app: tauri::AppHandle, host: String) -> Result<Option<String>, String> {
+    need_unlock()?;
+    if !icons::valid_host(&host) {
+        return Ok(None);
+    }
+    let dir = icons::dir_in(app.path().app_cache_dir().map_err(err)?);
+    let stale = match icons::cached(&dir, &host) {
+        icons::Cached::Icon(u) => return Ok(Some(u)),
+        icons::Cached::Nothing => return Ok(None),
+        icons::Cached::Stale(s) => s,
+    };
+    let f = icons::fetch(&host).await;
+    if matches!(f, icons::Fetched::Unreachable) && stale.is_some() {
+        return Ok(stale);
+    }
+    Ok(icons::store(&dir, &host, &f))
+}
+
+/// Deletes every cached site icon: the user turned site icons off.
+#[tauri::command]
+fn clear_site_icons(app: tauri::AppHandle) -> Result<(), String> {
+    let dir = icons::dir_in(app.path().app_cache_dir().map_err(err)?);
+    match std::fs::remove_dir_all(&dir) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(err(e)),
+        _ => Ok(()),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![vault_status, unlock, unlock_password, vault_init, recovery_key, key_store, move_key, change_key_password, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes, generate_password, generator_spec])
+        .invoke_handler(tauri::generate_handler![vault_status, unlock, unlock_password, vault_init, recovery_key, key_store, move_key, change_key_password, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes, generate_password, generator_spec, site_icon, clear_site_icons])
         .run(tauri::generate_context!())
         .expect("error while running KeyBook");
 }

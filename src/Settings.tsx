@@ -1,6 +1,7 @@
 import { For, Show, createSignal } from 'solid-js';
 import type { KeyStore } from './api';
-import { Input } from './ui';
+import { iconsOn, setIconsOn } from './icons';
+import { Input, Switch } from './ui';
 
 type Kind = KeyStore['kind'];
 
@@ -143,6 +144,13 @@ export function Settings(p: {
           <Show when={!p.store?.fixed} fallback={<>KEYBOOK_IDENTITY_FILE is set, so the key stays in that file.</>}>
             Moving copies the key, checks the copy, then removes the old one. Your items stay as they are.
           </Show>
+        </div>
+        <div class="sheet-sec">
+          <Switch label="Show site icons" checked={iconsOn()} onChange={(v) => void setIconsOn(v)} />
+          <p class="opt-d">
+            Each icon is loaded from its own site, so that site and your network can see this Mac visit it. Logins and
+            passwords are never sent. Turning this off deletes the saved icons.
+          </p>
         </div>
       </div>
     </div>

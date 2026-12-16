@@ -5,6 +5,7 @@ import { Generator } from './Generator';
 import { Settings } from './Settings';
 import { Checkbox, Input, PlusButton, Select, TextArea } from './ui';
 import { coinLogo, parseAddresses } from './wallet';
+import { iconFor, want } from './icons';
 
 type Filter = { t: 'all' } | { t: 'otp' } | { t: 'fav' } | { t: 'login' } | { t: 'note' } | { t: 'folder'; v: string };
 
@@ -62,6 +63,8 @@ export default function App() {
   };
 
   const reload = async () => setEntries(await api.list());
+  // site icons for new hosts, a few at a time; nothing is asked while icons are off
+  createEffect(() => want(entries()));
 
   // The vault key is not touched until the fingerprint is confirmed (key in the Keychain) or the
   // password is given (key in a file locked with a password).
@@ -386,7 +389,7 @@ export default function App() {
               <For each={visible()} fallback={<div class="empty">Nothing here yet</div>}>
                 {(e) => (
                   <button class="row" classList={{ on: selId() === e.id && !draft() }} onClick={() => { setDraft(null); setSelId(e.id); }}>
-                    <span class="av">{(e.name || '?').trim().charAt(0).toUpperCase()}</span>
+                    <Av e={e} />
                     <span class="rt">
                       <span class="rn">{e.name || '(no name)'}</span>
                       <span class="rs">{e.kind === 'note' ? 'Secure note' : e.username || e.url}</span>
@@ -541,6 +544,19 @@ function DeleteBar(p: {
   );
 }
 
+/** The item's site icon on a white tile, or the first letter of its name. */
+function Av(p: { e: Entry; lg?: boolean }) {
+  const src = () => iconFor(p.e);
+  const cls = () => 'av' + (p.lg ? ' lg' : '') + (src() ? ' img' : '') + (src()?.startsWith('data:image/svg') ? ' svg' : '');
+  return (
+    <span class={cls()}>
+      <Show when={src()} fallback={(p.e.name || '?').trim().charAt(0).toUpperCase()}>
+        {(s) => <img src={s()} alt="" draggable={false} />}
+      </Show>
+    </span>
+  );
+}
+
 function Detail(p: { e: Entry; live: { code: string; period: number; remaining: number } | null; onCopy: (v: string, what: string) => void; onEdit: () => void; onDelete: () => void; onFav: () => void }) {
   const [show, setShow] = createSignal(false);
   // hide the password again whenever another item is shown
@@ -555,7 +571,7 @@ function Detail(p: { e: Entry; live: { code: string; period: number; remaining: 
   return (
     <div class="card">
       <div class="head">
-        <span class="av lg">{(p.e.name || '?').trim().charAt(0).toUpperCase()}</span>
+        <Av e={p.e} lg />
         <div class="ht">
           <h1>{p.e.name}</h1>
           <div class="sub">{p.e.folder || 'No folder'}{p.e.kind === 'note' ? ' · Secure note' : ''}</div>

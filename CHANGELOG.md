@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-16
+
+### Added
+- Site icons in the list and on the item. KeyBook loads each icon from the item's own site (the Website field) and keeps it on this Mac, so a site is asked again only after 30 days. It takes the sharpest icon the site offers: an SVG first, then the largest from the page, its web app manifest, the Apple touch icon or favicon.ico, scaled to a 128 px tile; icons under 32 px are skipped. Notes, items without a site, IP addresses and sites behind a bot check keep their letter.
+- Settings, "Show site icons", on by default. Off stops every request to the sites and deletes the saved icons.
+
+### Security
+- An icon request shows that site, and your DNS provider, that this Mac asked for it. Only the host name is used: no path, login or cookie from the item goes out. Requests are https only, redirects too, with size and time limits. The switch above turns them off.
+
 ## [0.13.0] - 2026-12-16
 
 ### Changed

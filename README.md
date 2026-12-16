@@ -26,6 +26,7 @@ Exchange logins, API keys, 2FA codes and secure notes, encrypted on your Mac. Th
 - **A new password, made to the site's rules.** Generate, next to the password field, makes random characters, a passphrase of words, a PIN or a key. You set the length and the characters, pick the symbols the site accepts in one click (all, standard, basic `!@#$%^&*`, URL-safe `-_.~` or your own), can leave out look-alikes, and see the strength in bits.
 - **A crypto wallet phrase.** Generate, Wallet makes a 12 or 24 word recovery phrase and shows its addresses for BTC, ETH (and other EVM networks), SOL, TRX, LTC and DOGE. The phrase is stored encrypted like any password; the item shows it as numbered words, ready to write down.
 - **An RSA key pair without openssl.** Generate also makes RSA pairs of 2048, 4096 or 8192 bits. The private key goes straight into the item, encrypted with the rest, instead of a file on disk. The public key is ready to copy as PEM or as an OpenSSH line.
+- **Site icons.** Each item shows its site's icon, loaded once from the site itself in the best quality it has and kept on your Mac. One switch in Settings turns this off and deletes the saved icons.
 - **Careful with the clipboard.** Passwords stay hidden until you ask. Copied values are cleared after 30 seconds.
 
 ## How your passwords are kept
@@ -104,6 +105,7 @@ Asking for the fingerprint when the key is read needs a Developer ID signature w
 - **Does:** keep the vault unreadable without the vault key, keep names and URLs encrypted, never print secrets in logs, gate agent access behind Touch ID.
 - **Does not:** make your Mac a sandbox. A program running as you can still ask the Keychain for the key, and macOS then asks you to allow it. The Touch ID gate protects the MCP interface, not the whole machine.
 - **Key in a file (your choice in Settings):** no Keychain prompts. The file is encrypted with your password (age with scrypt, the format of `age -p`), so a copy of it opens nothing without the password. KeyBook asks for the password when it opens; the CLI and the MCP server ask once per session. Use at least 12 characters, longer is better, and keep the recovery key: it is the only way back if you forget the password. A key file left unencrypted by 0.10.0 opens Settings at start until you lock it.
+- **Site icons are fetched from each site.** The site and your DNS provider see that this Mac asked for its icon; nothing from the vault but the host name goes out. Turn "Show site icons" off in Settings to stop it.
 - **Exports are plain text.** Touch ID confirms them; delete the file when you are done.
 - **No independent audit.** The building blocks (age, fnox, RustCrypto) are open source and widely used. KeyBook's own code is new: read it before you trust it with real money.
 - The app has no Apple Team ID, so after each update the Keychain asks for permission again. Keeping the key in a file locked with a password (Settings) stops these prompts; KeyBook then asks for your password instead.
@@ -113,6 +115,7 @@ Asking for the fingerprint when the key is read needs a Developer ID signature w
 - `src/` is the SolidJS interface, `src-tauri/` the Tauri shell; all vault logic is in keybook-core.
 - Logo: `public/logo.svg`; icons are drawn by `scripts/make-icons.py`.
 - Import and export run in Rust; the interface only receives counters.
+- Site icons: `src-tauri/src/icons.rs` finds, picks and caches them; `src/icons.ts` asks for them a few at a time.
 - Time is stored as integer microseconds (`*_us`).
 
 ## License
