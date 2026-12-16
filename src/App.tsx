@@ -47,6 +47,13 @@ export default function App() {
   const [codes, setCodes] = createSignal<Record<string, LiveCode>>({});
   const [now, setNow] = createSignal(Date.now());
   let toastTimer: number | undefined;
+  // Delete asks in a bar at the bottom of the detail pane, away from the Delete button, so a
+  // double click can't answer it. "Don't ask" lasts 5 minutes; every delete can be undone for a few seconds.
+  const [asking, setAsking] = createSignal<Entry | null>(null);
+  const [noAskUntil, setNoAskUntil] = createSignal(0);
+  const [undoable, setUndoable] = createSignal<Entry | null>(null);
+  let savedAt = 0;
+  let undoTimer: number | undefined;
 
   const say = (m: string) => {
     setToast(m);
@@ -189,6 +196,11 @@ export default function App() {
 
   // Cmd+, opens Settings, as in every Mac app, once the vault is open.
   const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && asking()) {
+      e.preventDefault();
+      setAsking(null);
+      return;
+    }
     if (e.metaKey && e.key === ',' && initialized() && !locked() && !recovery()) {
       e.preventDefault();
       openSettings();
@@ -282,22 +294,53 @@ export default function App() {
       await reload();
       setSelId(saved.id);
       setDraft(null);
+      savedAt = Date.now();
     } catch (e) {
       say(String(e));
     }
     setBusy(false);
   };
 
-  const remove = async (e: Entry) => {
-    if (!confirm('Delete "' + e.name + '"? This cannot be undone.')) return;
+  const noAskLeft = () => Math.max(0, noAskUntil() - now());
+  // A click on Delete within a moment of Save is the second half of a double click on Save: ignored.
+  const remove = (e: Entry) => {
+    if (Date.now() - savedAt < SAVE_GUARD_MS) return;
+    if (noAskUntil() > Date.now()) void removeNow(e);
+    else setAsking(e);
+  };
+  const removeNow = async (e: Entry, stopAsking = false) => {
+    setAsking(null);
+    if (stopAsking) setNoAskUntil(Date.now() + NO_ASK_MS);
     try {
       await api.remove(e.id);
-      setSelId(null);
+      if (selId() === e.id) setSelId(null);
       await reload();
+      setUndoable(e);
+      clearTimeout(undoTimer);
+      undoTimer = window.setTimeout(() => setUndoable(null), UNDO_MS);
     } catch (err) {
       say(String(err));
     }
   };
+  // The entry is still in memory with its id and dates, so saving it again puts it back as it was.
+  const undo = async () => {
+    const e = undoable();
+    if (!e) return;
+    clearTimeout(undoTimer);
+    setUndoable(null);
+    try {
+      const back = await api.save(e);
+      await reload();
+      setSelId(back.id);
+    } catch (err) {
+      say(String(err));
+    }
+  };
+  // The question is about the item on screen: picking another one or opening the editor drops it.
+  createEffect(() => {
+    const a = asking();
+    if (a && (selId() !== a.id || draft())) setAsking(null);
+  });
 
   const toggleFav = async (e: Entry) => {
     await api.save({ ...e, favorite: !e.favorite });
@@ -368,6 +411,16 @@ export default function App() {
             }>
               {(d) => <Editor d={d()} set={setDraft} busy={busy()} onSave={save} onCancel={() => setDraft(null)} />}
             </Show>
+            <DeleteBar
+              asking={asking()}
+              undoable={undoable()}
+              left={noAskLeft()}
+              onDelete={(e) => removeNow(e)}
+              onDeleteNoAsk={(e) => removeNow(e, true)}
+              onCancel={() => setAsking(null)}
+              onUndo={undo}
+              onAskAgain={() => setNoAskUntil(0)}
+            />
           </main>
         </div>
       </Show>
@@ -425,6 +478,66 @@ function NavItem(p: { label: string; n: number; active: boolean; on: () => void 
       <span class="nl">{p.label}</span>
       <span class="nn">{p.n}</span>
     </button>
+  );
+}
+
+const SAVE_GUARD_MS = 800;
+const NO_ASK_MS = 5 * 60_000;
+const UNDO_MS = 8000;
+
+const mmss = (ms: number) => {
+  const s = Math.min(NO_ASK_MS / 1000, Math.ceil(ms / 1000));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+};
+
+// Bottom bar of the detail pane: the delete question, then Undo and the "not asking" countdown.
+function DeleteBar(p: {
+  asking: Entry | null;
+  undoable: Entry | null;
+  left: number;
+  onDelete: (e: Entry) => void;
+  onDeleteNoAsk: (e: Entry) => void;
+  onCancel: () => void;
+  onUndo: () => void;
+  onAskAgain: () => void;
+}) {
+  return (
+    <Show when={p.asking || p.undoable || p.left > 0}>
+      <div class="delbar" role={p.asking ? 'alertdialog' : 'status'} aria-label="Delete">
+        <Show
+          when={p.asking}
+          fallback={
+            <>
+              <Show when={p.undoable}>
+                {(u) => (
+                  <div class="delbar-row">
+                    <span class="delbar-t">"{u().name}" deleted</span>
+                    <button class="ghost" onClick={p.onUndo}>Undo</button>
+                  </div>
+                )}
+              </Show>
+              <Show when={p.left > 0}>
+                <div class="delbar-row quiet">
+                  <span class="delbar-t">Deleting without asking, {mmss(p.left)} left</span>
+                  <button class="ghost" onClick={p.onAskAgain}>Ask again</button>
+                </div>
+              </Show>
+            </>
+          }
+        >
+          {(a) => (
+            <div class="delbar-row">
+              <span class="delbar-t">Delete "{a().name}"?</span>
+              <div class="delbar-acts">
+                <button class="linkish" onClick={() => p.onDeleteNoAsk(a())}>Delete, and don't ask for 5 min</button>
+                <button class="ghost" onClick={p.onCancel}>Cancel</button>
+                <button class="ghost danger-strong" onClick={() => p.onDelete(a())}>Delete</button>
+              </div>
+            </div>
+          )}
+        </Show>
+      </div>
+    </Show>
   );
 }
 

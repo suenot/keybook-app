@@ -5,8 +5,8 @@ export interface Address { ticker: string; address: string }
 export const coinLogo = (ticker: string) => `https://logos.marketmaker.cc/coin-logos/sm/${ticker.toLowerCase()}.webp`;
 
 /** The address list of a wallet entry ("BTC bc1q…" per line), or null when the text is something else, such as a public key. */
-export const parseAddresses = (s: string): Address[] | null => {
-  if (!s.trim()) return null;
+export const parseAddresses = (s: string | undefined): Address[] | null => {
+  if (!s?.trim()) return null;
   const out: Address[] = [];
   for (const line of s.trim().split('\n')) {
     const m = /^([A-Z]{2,5}) (\S{20,})$/.exec(line.trim());

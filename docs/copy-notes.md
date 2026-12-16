@@ -147,3 +147,20 @@ Note, variants:
 - "The phrase works in Ledger, Trezor, MetaMask, Phantom and other wallets."
 EVM line: "ETH: The same address works on BNB Chain, Polygon, Arbitrum, Base and other EVM networks." Shown only while ETH is on.
 Item view labels: "Recovery phrase" (wallet apps say this; "Password" would hide what it is) and "Addresses"; per-address toast "BTC address copied".
+
+## Delete: the question in the bottom bar (0.13.0)
+
+Request: the owner double-clicked Save on a new item and the second click hit Delete, which sat in the same spot. Deleting must ask first, in another place (the bottom bar), and that bar needs a way to delete without questions for 5 minutes.
+
+Meanings, picked:
+1. Nothing is gone yet: a question about this item, by name.
+2. A way through the question for a run of deletes: this delete now, the next ones for 5 minutes without asking.
+3. After a delete: what went, and that it can come back (Undo).
+4. The no-ask mode is on, how long it has left, and how to end it now.
+Dropped: "This cannot be undone" (false: Undo works for 8 seconds); why the bar is at the bottom (the user does not need the reason to use it); a count of deleted items.
+
+Question, variants: `Delete "{name}"?` (chosen: the action and the item, in the words of the button); "Are you sure you want to delete "{name}"?"; "Delete this item?"; ""{name}" will be deleted"; "Really delete "{name}"?"; "Remove "{name}" from the vault?"; "Delete "{name}" for good?"; "Delete "{name}"? You can undo it for a few seconds."; "Confirm delete: "{name}""; "Delete "{name}" and its password?".
+Buttons: "Delete" (same word as the header button; red) and "Cancel".
+No-ask button, variants: "Delete, and don't ask for 5 min" (chosen: says what this click does now and what changes after); "Don't ask for 5 minutes" (hides that it deletes now); "Delete without asking for 5 min"; "Stop asking for 5 min"; "Delete and turn off warnings for 5 min"; "Skip this question for 5 min"; "Delete all without asking (5 min)". Shown as a quiet link so the plain Delete stays the main answer.
+After a delete, variants: `"{name}" deleted` + "Undo" (chosen: past tense of the same verb, the name again); "Deleted. Undo?"; ""{name}" is gone"; ""{name}" removed from the vault".
+Mode line, variants: "Deleting without asking, {m:ss} left" + "Ask again" (chosen: names the state in the words of the button that started it); "Warnings off for {m:ss}"; "Quick delete on, {m:ss} left"; "No confirmations for {m:ss}". Button: "Ask again" (chosen) over "Turn off", "Stop", "Ask before deleting".

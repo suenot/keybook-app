@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-16
+
+### Changed
+- Delete asks first, and asks somewhere else: a bar at the bottom of the item pane says `Delete "name"?` with Delete and Cancel. The question is far from the Delete button, so a second click on the same spot (a double click on Save that lands on Delete) cannot remove an item. The system confirm dialog is gone.
+- A click on Delete in the first 0.8 seconds after Save is ignored.
+- Escape, another item or the editor closes the question.
+
+### Added
+- "Delete, and don't ask for 5 min" in that bar: it deletes the item, and for the next 5 minutes every delete goes through at once. The bar counts the time down; "Ask again" ends it early. The mode lives in memory only, so quitting KeyBook ends it too.
+- Undo for 8 seconds after each delete: the item comes back with its id and dates.
+
 ## [0.12.0] - 2026-12-16
 
 ### Added
