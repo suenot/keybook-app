@@ -234,3 +234,26 @@ export function PlusButton(p: { title: string; onClick: () => void; class?: stri
     </KButton.Root>
   );
 }
+
+/** Icon-only button; the label goes to the tooltip and to screen readers. */
+export function IconButton(p: { title: string; onClick: () => void; disabled?: boolean; class?: string; children: JSX.Element }) {
+  return (
+    <KButton.Root class={'ui-icon-btn ' + (p.class ?? '')} title={p.title} aria-label={p.title} disabled={p.disabled} onClick={p.onClick}>
+      {p.children}
+    </KButton.Root>
+  );
+}
+
+const iconProps = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': true } as const;
+/** Arrow down into a tray. */
+export const ImportIcon = () => (
+  <svg {...iconProps}><path d="M8 2.5v7.5M4.75 6.75L8 10l3.25-3.25M2.75 10.5v1.75c0 .55.45 1 1 1h8.5c.55 0 1-.45 1-1V10.5" /></svg>
+);
+/** Arrow up out of a tray. */
+export const ExportIcon = () => (
+  <svg {...iconProps}><path d="M8 10V2.5M4.75 5.75L8 2.5l3.25 3.25M2.75 10.5v1.75c0 .55.45 1 1 1h8.5c.55 0 1-.45 1-1V10.5" /></svg>
+);
+/** Eight-tooth gear. */
+export const GearIcon = () => (
+  <svg {...iconProps} stroke-width={1.3}><path d="M6.81 2.84L6.90 1.09L9.10 1.09L9.19 2.84A5.3 5.3 0 0 1 10.81 3.51L10.81 3.51L12.11 2.34L13.66 3.89L12.49 5.19A5.3 5.3 0 0 1 13.16 6.81L13.16 6.81L14.91 6.90L14.91 9.10L13.16 9.19A5.3 5.3 0 0 1 12.49 10.81L12.49 10.81L13.66 12.11L12.11 13.66L10.81 12.49A5.3 5.3 0 0 1 9.19 13.16L9.19 13.16L9.10 14.91L6.90 14.91L6.81 13.16A5.3 5.3 0 0 1 5.19 12.49L5.19 12.49L3.89 13.66L2.34 12.11L3.51 10.81A5.3 5.3 0 0 1 2.84 9.19L2.84 9.19L1.09 9.10L1.09 6.90L2.84 6.81A5.3 5.3 0 0 1 3.51 5.19L3.51 5.19L2.34 3.89L3.89 2.34L5.19 3.51A5.3 5.3 0 0 1 6.81 2.84Z" /><circle cx="8" cy="8" r="2.1" /></svg>
+);

@@ -3,7 +3,7 @@ import { api, blankEntry, type Entry, type KeyStore } from './api';
 import { Transfer, type Format, type Source } from './Transfer';
 import { Generator } from './Generator';
 import { Settings } from './Settings';
-import { Checkbox, Input, PlusButton, Select, TextArea } from './ui';
+import { Checkbox, ExportIcon, GearIcon, IconButton, ImportIcon, Input, PlusButton, Select, TextArea } from './ui';
 import { coinLogo, parseAddresses } from './wallet';
 import { iconFor, want } from './icons';
 import { errText, lang, t } from './i18n';
@@ -376,9 +376,10 @@ export default function App() {
               </Show>
             </nav>
             <div class="side-foot">
-              <button class="ghost" disabled={busy()} onClick={() => setTransfer('import')}>{t().nav.import}</button>
-              <button class="ghost" disabled={busy()} onClick={() => setTransfer('export')}>{t().nav.export}</button>
-              <button class="ghost" disabled={busy()} onClick={openSettings}>{t().nav.settings}</button>            </div>
+              <IconButton title={t().nav.import} disabled={busy()} onClick={() => setTransfer('import')}><ImportIcon /></IconButton>
+              <IconButton title={t().nav.export} disabled={busy()} onClick={() => setTransfer('export')}><ExportIcon /></IconButton>
+              <IconButton title={t().nav.settings} disabled={busy()} onClick={openSettings}><GearIcon /></IconButton>
+            </div>
           </aside>
 
           <section class="list">

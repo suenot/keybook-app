@@ -202,3 +202,9 @@ Fixes found while translating:
 - The EFF word list note says the words are English, so nobody expects a passphrase in their own language.
 - Search placeholder, measured against the 205 px field: Russian, Ukrainian, German, Spanish and Japanese were cut. Chosen shorter forms keep all four fields (name, site, user, folder) and drop the verb where needed: "Поиск: имя, сайт, логин, папка" (180 px), "Пошук: назва, сайт, логін, папка" (189), "Name, Website, Nutzer, Ordner" (179), "Nombre, sitio, usuario, carpeta" (175), "名前、サイト、ユーザ、フォルダ" (195). Rejected: shorter forms that drop "folder" ("Buscar: nombre, sitio, usuario", "名前、サイト、ユーザで検索").
 - Japanese "Webサイト" turned into "WEBサイト" under the uppercase field labels; "ウェブサイト" instead.
+
+## Sidebar footer: icons instead of words (0.15.1)
+
+The owner asked for three icon buttons in one row instead of three stacked text buttons. No new words: the existing labels (nav.import, nav.export, nav.settings, with the ellipsis that says a sheet opens) became the tooltips and the accessible names, so all 12 translations still apply.
+- Meaning to keep: which button brings data in, which sends it out, which opens settings. The icons carry it: arrow down into a tray (in), arrow up out of a tray (out), gear (settings, as across macOS).
+- Rejected: a cloud with arrows (says sync, which the app does not do), a sliders icon for Settings (less familiar on the Mac than the gear), text under the icons (does not fit three in a 205 px sidebar in de or ru).

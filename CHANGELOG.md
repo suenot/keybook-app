@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-16
+
+### Changed
+- The sidebar footer is one row of three icon buttons: Import (arrow into a tray), Export (arrow out of a tray) and Settings (gear). It was three full-width text buttons stacked on top of each other and took a third of the sidebar height off the folder list. The names stay in the tooltips and for VoiceOver.
+
 ## [0.15.0] - 2026-12-16
 
 ### Added
