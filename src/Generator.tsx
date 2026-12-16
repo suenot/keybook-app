@@ -14,9 +14,11 @@ const SEPARATORS: [string, string][] = [['-', '-'], ['.', '.'], ['_', '_'], [' '
 const ENCODINGS = ['hex', 'base64url', 'base32'] as const;
 // a toggle group item needs a non-empty value; this one stands for "no separator"
 const NONE = 'none';
+// the symbol set toggle that opens the field for an own set
+const CUSTOM = 'custom';
 
 type Recipes = Record<Algorithm, Recipe>;
-type Saved = { algorithm?: Algorithm; key?: Algorithm; recipes?: Partial<Recipes> };
+type Saved = { algorithm?: Algorithm; key?: Algorithm; recipes?: Partial<Recipes>; custom?: string };
 
 let specLoad: Promise<GenSpec> | null = null;
 const loadSpec = () => (specLoad ??= api.generatorSpec());
@@ -84,7 +86,8 @@ export function Generator(p: { tick: number; previous: string; current: string; 
   // the Generate button next to the field asks for a new value
   createEffect(on(() => p.tick, () => void run(), { defer: true }));
 
-  const persist = () => localStorage.setItem(STORE, JSON.stringify({ algorithm: alg(), key: keyAlg(), recipes: recipes() }));
+  const [customSet, setCustomSet] = createSignal(saved.custom ?? '');
+  const persist = () => localStorage.setItem(STORE, JSON.stringify({ algorithm: alg(), key: keyAlg(), recipes: recipes(), custom: customSet() }));
   const cur = () => recipes()?.[alg()] as Record<string, unknown> | undefined;
   const num = (k: string) => Number(cur()?.[k] ?? 0);
   const flag = (k: string) => Boolean(cur()?.[k]);
@@ -119,6 +122,27 @@ export function Generator(p: { tick: number; previous: string; current: string; 
   const sw = strength;
 
   const algOptions = TABS.map((a) => ({ value: a, label: NAMES[a] }));
+  // symbol sets: a ready one in one click; Custom opens the field and keeps its own set apart
+  const [customOn, setCustomOn] = createSignal(false);
+  const preset = () => spec()?.symbol_presets.find((s) => s.symbols === str('symbol_set'));
+  const presetId = () => (customOn() || !preset() ? CUSTOM : preset()!.id);
+  const pickPreset = (v: string) => {
+    if (v === presetId()) return;
+    if (v === CUSTOM) {
+      setCustomOn(true);
+      if (customSet() && customSet() !== str('symbol_set')) set('symbol_set', customSet());
+      return;
+    }
+    const s = spec()?.symbol_presets.find((x) => x.id === v);
+    if (!s) return;
+    setCustomOn(false);
+    set('symbol_set', s.symbols);
+  };
+  const editCustom = (v: string) => {
+    setCustomSet(v);
+    set('symbol_set', v);
+  };
+
   const setsValue = () => sets.filter(([k]) => flag(k)).map(([k]) => k as string);
   // several flags in one change, so a toggle group makes one new password, not four
   const setSets = (on: string[]) => {
@@ -172,7 +196,26 @@ export function Generator(p: { tick: number; previous: string; current: string; 
           <Show when={flag('symbols')}>
             <div class="gr">
               <span class="gl">Symbols</span>
-              <Input aria-label="Symbols" mono class="gr-input" value={str('symbol_set')} onChange={(v) => set('symbol_set', v)} />
+              <Toggles
+                label="Symbols"
+                options={[...spec()!.symbol_presets.map((s) => ({ value: s.id, label: s.name })), { value: CUSTOM, label: 'Custom' }]}
+                value={presetId()}
+                onChange={pickPreset}
+              />
+            </div>
+            <div class="gr">
+              <span />
+              <Show
+                when={presetId() === CUSTOM}
+                fallback={
+                  <div class="symset">
+                    <span class="mono symset-chars">{preset()?.symbols}</span>
+                    <span class="gnote">{preset()?.note}</span>
+                  </div>
+                }
+              >
+                <Input aria-label="Custom symbols" mono class="gr-input" value={str('symbol_set')} onChange={editCustom} />
+              </Show>
             </div>
           </Show>
           <Switch

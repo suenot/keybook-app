@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-16
+
+### Added
+- Ready symbol sets in the Characters generator, one click each: All, Standard, Basic (`!@#$%^&*`), URL-safe (`-_.~`) and Custom. Sites accept different special characters, so you pick the set the site takes instead of editing the list by hand. The chosen set is spelled out under the toggles with a line on when to use it; Custom opens the field and remembers its own set apart from the ready ones.
+
+### Changed
+- keybook-core 0.9.0.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added

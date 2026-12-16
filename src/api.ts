@@ -33,6 +33,8 @@ export type Algorithm = Recipe['algorithm'];
 /** For rsa: value is the private key (PKCS#8 PEM), public_key the public key, bits the security strength. */
 export interface Generated { value: string; bits: number; public_key?: string }
 /** Limits and defaults from keybook-core generate::spec(), the single source of the ranges. */
+/** A ready symbol set, for sites that accept only some special characters. */
+export interface SymbolPreset { id: string; name: string; symbols: string; note: string }
 export interface GenSpec {
   defaults: Recipe[];
   random_length: [number, number];
@@ -40,6 +42,7 @@ export interface GenSpec {
   pin_length: [number, number];
   key_bytes: [number, number];
   rsa_sizes: number[];
+  symbol_presets: SymbolPreset[];
   separator_max: number;
   ambiguous: string;
 }

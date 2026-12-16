@@ -35,3 +35,23 @@ Body variants:
 - A: "Generate also makes RSA pairs of 2048, 4096 or 8192 bits. The private key goes straight into the item, encrypted with the rest, instead of a file on disk. The public key is ready to copy as PEM or as an OpenSSH line." (chosen: carries meanings 2 to 4 in three short sentences)
 - B: "The Key kind can be an RSA pair: 2048, 4096 or 8192 bits, private key in the password field, public key in its own field." (describes the form, not the gain)
 - C: "Make an RSA pair for an exchange API or SSH next to the password field; the private key is stored encrypted, the public key is one Copy away." (names uses the reader may not have)
+
+## Symbol set presets (0.9.0, 2026-12-16)
+
+Request: sites accept different special characters, so the generator needs ready sets, one click, without editing the symbol field.
+
+Meanings, picked:
+1. Pick the set the site takes in one click (the job).
+2. See exactly which characters will be used, so you can match the site's rule.
+3. One line on when each set fits, so the choice needs no knowledge of encodings.
+Dropped: entropy per set (the meter already shows the strength), a list of sites per set (goes stale).
+
+Toggle labels, variants: All / Full / Every; Standard / Default / Safe; Basic / Common / Simple / Short; URL-safe / Web-safe / Config-safe / Plain; Custom / Own / Edit.
+Chosen: All, Standard, Basic, URL-safe, Custom. Short, ordered from the widest set to the narrowest; "Standard" is the current default, so earlier passwords map to it; "URL-safe" names the real use (database and API strings), "Config-safe" was vaguer.
+
+Notes under the set, variants considered for Basic:
+- "The symbols above the digit keys. Sites with a short list accept these." (chosen: says what they are and why they work)
+- "Accepted by banks and older sites."
+- "Most sites take these eight."
+For URL-safe: "Nothing to escape in URLs, connection strings and .env files." (chosen) over "For database passwords and links."
+For Standard: "No quotes, backslash, backtick or pipe, which often break forms and configs." For All: "Every special character on the keyboard, for sites without limits."
