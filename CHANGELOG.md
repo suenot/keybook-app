@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-17
+
+### Added
+- The bundled `keybook` CLI gains `keybook exec` and `keybook env`: tokens kept in the folder "env" reach commands and shells as environment variables after a fingerprint, so they no longer need to sit in plain text in `~/.zshrc`.
+
+### Changed
+- keybook-core 0.14.0.
+
 ## [0.16.0] - 2026-12-17
 
 ### Added

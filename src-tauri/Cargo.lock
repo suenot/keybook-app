@@ -2831,7 +2831,7 @@ dependencies = [
 
 [[package]]
 name = "keybook-app"
-version = "0.16.0"
+version = "0.16.1"
 dependencies = [
  "base64 0.22.1",
  "image",
@@ -2847,7 +2847,7 @@ dependencies = [
 
 [[package]]
 name = "keybook-core"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "age",
  "anyhow",
