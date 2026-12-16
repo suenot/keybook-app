@@ -19,7 +19,8 @@ export interface Entry {
   updated_us: number;
 }
 export interface OtpCode { id: string; code: string; period: number; remaining: number }
-export interface Status { initialized: boolean; version: string }
+/** password: the key is in a file locked with a password; plain_file: the unlocked key file of 0.10.0. */
+export interface Status { initialized: boolean; version: string; password: boolean; plain_file: boolean }
 export type Encoding = 'hex' | 'base64url' | 'base32';
 export type PublicFormat = 'pem' | 'openssh';
 /** Mirrors keybook-core generate::Recipe (serde tag "algorithm"). */
@@ -47,12 +48,13 @@ export interface GenSpec {
   ambiguous: string;
 }
 /** Where the vault key is kept (keybook-core identity::StoreInfo). */
-export interface KeyStore { kind: 'keychain' | 'file'; path: string | null; file: string; fixed: boolean }
+export interface KeyStore { kind: 'keychain' | 'file'; path: string | null; file: string; fixed: boolean; locked: boolean }
 export interface ImportReport { source: string; rows: number; imported: number; merged_2fa: number; duplicates: number; already_in_vault: number; skipped: number }
 
 export const api = {
   status: () => invoke<Status>('vault_status'),
   unlock: () => invoke<void>('unlock'),
+  unlockPassword: (password: string) => invoke<void>('unlock_password', { password }),
   init: () => invoke<string>('vault_init'),
   recoveryKey: () => invoke<string>('recovery_key'),
   list: () => invoke<Entry[]>('list_entries'),
@@ -63,7 +65,8 @@ export const api = {
   generate: (recipe: Recipe) => invoke<Generated>('generate_password', { recipe }),
   generatorSpec: () => invoke<GenSpec>('generator_spec'),
   keyStore: () => invoke<KeyStore>('key_store'),
-  moveKey: (to: KeyStore['kind']) => invoke<KeyStore>('move_key', { to }),
+  moveKey: (to: KeyStore['kind'], password?: string) => invoke<KeyStore>('move_key', { to, password: password ?? null }),
+  changeKeyPassword: (current: string, next: string) => invoke<void>('change_key_password', { current, next }),
   totpCodes: (items: { id: string; totp: string }[]) => invoke<OtpCode[]>('totp_codes', { items }),
   pickFile: async () => {
     const p = await open({ multiple: false, filters: [{ name: 'Password export', extensions: ['csv', 'json', 'txt'] }] });

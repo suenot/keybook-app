@@ -1,10 +1,11 @@
-use keybook_core::identity::{self, IdentityStore, StoreInfo};
+use keybook_core::identity::{self, IdentityStore, SecretString, StoreInfo};
 use keybook_core::{auth, export, import, Entry, Vault};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
-/// Set once the fingerprint was confirmed at start. Until then no command touches the vault, so the
-/// key is not read from the Keychain and nothing is returned to the window.
+/// Set once the user opened KeyBook at start: with the fingerprint (key in the Keychain) or with the
+/// password of the key file. Until then no command touches the vault, so the key is not read and
+/// nothing is returned to the window.
 static UNLOCKED: AtomicBool = AtomicBool::new(false);
 
 fn need_unlock() -> Result<(), String> {
@@ -30,6 +31,10 @@ fn err<E: std::fmt::Display>(e: E) -> String {
 struct Status {
     initialized: bool,
     version: &'static str,
+    /// The key is in a file locked with a password: the app asks for it instead of the fingerprint.
+    password: bool,
+    /// The key is in the unlocked file of KeyBook 0.10.0: the app asks the user to set a password.
+    plain_file: bool,
 }
 
 #[derive(Deserialize)]
@@ -73,13 +78,22 @@ fn generator_spec() -> Spec {
 
 #[tauri::command]
 fn vault_status() -> Status {
-    Status { initialized: vault().has_config(), version: env!("CARGO_PKG_VERSION") }
+    let ks = vault().key_store().ok();
+    Status {
+        initialized: vault().has_config(),
+        version: env!("CARGO_PKG_VERSION"),
+        password: ks.as_ref().is_some_and(|s| s.locked),
+        plain_file: ks.as_ref().is_some_and(|s| s.kind == "file" && !s.locked && !s.fixed),
+    }
 }
 
 /// Asks for the fingerprint (no password fallback) and unlocks the app. A Mac without a fingerprint
 /// sensor cannot be asked, so there the app opens without it.
 #[tauri::command]
 async fn unlock() -> Result<(), String> {
+    if vault().needs_password().map_err(err)? {
+        return Err("KeyBook needs your password".into());
+    }
     tauri::async_runtime::spawn_blocking(|| {
         let r = auth::confirm_fingerprint("open your KeyBook vault");
         match r {
@@ -89,6 +103,22 @@ async fn unlock() -> Result<(), String> {
             }
             Err(e) => Err(err(e)),
         }
+    })
+    .await
+    .map_err(err)?
+}
+
+/// Opens a key file locked with a password. The password takes the place of the fingerprint here:
+/// it is what opens the key.
+#[tauri::command]
+async fn unlock_password(password: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || match vault().unlock_with(SecretString::from(password)) {
+        Ok(()) => {
+            UNLOCKED.store(true, Ordering::SeqCst);
+            Ok(())
+        }
+        Err(e) if identity::is_wrong_password(&e) => Err("Wrong password.".into()),
+        Err(e) => Err(err(e)),
     })
     .await
     .map_err(err)?
@@ -108,23 +138,32 @@ fn key_store() -> Result<StoreInfo, String> {
     vault().key_store().map_err(err)
 }
 
-/// Moves the vault key between the Keychain and a file (copy, check, then remove the old copy).
-/// A file is less protected than the Keychain, so a move there is confirmed with the fingerprint.
+/// Moves the vault key between the Keychain and a file locked with a password (copy, check, then
+/// remove the old copy). The user types the new password twice for a file, which is the
+/// confirmation; a plain file of 0.10.0 is locked the same way.
 #[tauri::command]
-async fn move_key(to: String) -> Result<StoreInfo, String> {
+async fn move_key(to: String, password: Option<String>) -> Result<StoreInfo, String> {
     need_unlock()?;
     if IdentityStore::env_fixed() {
         return Err("KEYBOOK_IDENTITY_FILE is set, so the key stays in that file".into());
     }
     let target = identity::store_named(&to).map_err(err)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        if matches!(target, IdentityStore::File(_)) {
-            match auth::confirm_fingerprint("keep the vault key in a file") {
-                Ok(()) | Err(auth::AuthError::Unavailable(_)) => {}
-                Err(e) => return Err(err(e)),
-            }
-        }
-        vault().move_key(target).map_err(err)
+    let password = match (&target, password) {
+        (IdentityStore::File(_), Some(p)) => Some(SecretString::from(p)),
+        (IdentityStore::File(_), None) => return Err("Choose a password for the key file.".into()),
+        (IdentityStore::Keychain, _) => None,
+    };
+    tauri::async_runtime::spawn_blocking(move || vault().move_key(target, password).map_err(err)).await.map_err(err)?
+}
+
+/// Locks the key file with a new password after checking the current one.
+#[tauri::command]
+async fn change_key_password(current: String, next: String) -> Result<(), String> {
+    need_unlock()?;
+    tauri::async_runtime::spawn_blocking(move || match vault().change_password(SecretString::from(current), SecretString::from(next)) {
+        Ok(()) => Ok(()),
+        Err(e) if identity::is_wrong_password(&e) => Err("The current password is wrong.".into()),
+        Err(e) => Err(err(e)),
     })
     .await
     .map_err(err)?
@@ -178,7 +217,7 @@ async fn export_vault(format: String, path: String) -> Result<usize, String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![vault_status, unlock, vault_init, recovery_key, key_store, move_key, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes, generate_password, generator_spec])
+        .invoke_handler(tauri::generate_handler![vault_status, unlock, unlock_password, vault_init, recovery_key, key_store, move_key, change_key_password, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes, generate_password, generator_spec])
         .run(tauri::generate_context!())
         .expect("error while running KeyBook");
 }

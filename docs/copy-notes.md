@@ -82,3 +82,35 @@ File note, variants:
 - "Readable only by your user. No prompts."  (rejected: "only by your user" sounds safer than it is)
 Footer: "Moving copies the key, checks the copy, then removes the old one. Your items stay as they are. Touch ID confirms a move to a file."
 Toasts: "The key is in a file now. macOS will not ask for it again." / "The key is back in the Keychain."
+
+## Settings: a password for the key file (0.11.0, 2026-12-16)
+
+Request: the key file of 0.10.0 lay on disk in the clear; it has to be encrypted with a password, as in KeePassXC, Bitwarden, age -p, sops and chezmoi.
+
+Meanings, picked:
+1. The file option is safe now: the key is encrypted with your password, the file alone opens nothing.
+2. The cost moves from "any app can read it" to "you type a password when KeyBook opens".
+3. Forgetting the password is survivable only with the recovery key.
+4. An old plain key file is a problem to fix now, not a setting.
+Dropped: scrypt, work factor and age -p details (README only), the attack model of offline guessing (README Limits).
+
+Option name, variants: A file locked with a password; A password-protected file; An encrypted file on this Mac; A file with a password; Key file (password); Password file; Encrypted key file; A file on this Mac, with a password; Your password; A file you unlock with a password.
+Chosen: "A file locked with a password", it reads with the label as one sentence ("Keep the vault key in a file locked with a password") and names both the place and the lock; "encrypted" alone does not say who holds the key.
+
+File note, variants:
+- "macOS stops asking. The key is encrypted with your password, so the file alone opens nothing. KeyBook asks for the password when it opens." (chosen: gain, protection, cost, in that order)
+- "No permission prompts. Encrypted with your password; you type it when KeyBook opens."
+- "macOS stops asking; your password guards the key instead."
+- "Safe to copy: without your password the file is noise. You unlock KeyBook with the password."
+
+Password hint, variants:
+- "At least 12 characters. If you forget this password, only your recovery key opens the vault." (chosen: the rule and the one consequence that matters)
+- "12 characters or more. Keep your recovery key: it is the only way back if you forget this password."
+- "Use 12+ characters. There is no reset."
+Buttons: "Move key to file" (says the action and the result), "Change password", "Lock the file" (for the old plain file), "Unlock" on the lock screen.
+Lock screen: "Enter your KeyBook password." / busy "Checking the password…" / "Wrong password.".
+Old plain file warning, variants: "The key file is not encrypted yet. Choose a password to lock it." (chosen: the fact, then the one action); "Your key is stored in the clear. Set a password."; "This key file has no password."
+Errors: "Use at least 12 characters.", "The two passwords differ.", "Enter the current password.", "The current password is wrong."
+Footer: "Moving copies the key, checks the copy, then removes the old one. Your items stay as they are." (the Touch ID sentence is gone: the password now confirms the move to a file)
+Toasts: "Encrypting the key…", "The key is in a file locked with your password. macOS will not ask for it again.", "Password changed."
+CLI and MCP prompts: "Enter your KeyBook password to open the vault." / "An AI agent asks to use your KeyBook vault. Enter your KeyBook password to open it for this session." / "Wrong password. Enter your KeyBook password again." The agent dialog names who asks and for how long, so the user knows why it appeared.

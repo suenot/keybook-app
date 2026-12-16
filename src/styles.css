@@ -190,3 +190,15 @@ pre.val.keytext{margin:0;white-space:pre-wrap;word-break:break-all;font-size:11.
 .opt-dot{flex:none;width:14px;height:14px;margin-top:2px;border-radius:50%;border:1.5px solid var(--line);box-sizing:border-box}
 .opt.on .opt-dot{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 0 3px,transparent 3.5px)}
 .opt.on{cursor:default}
+
+/* Settings: password forms for the key file (0.11.0) */
+.sheet-acts{display:flex;gap:8px;padding:2px 18px 12px}
+.sheet-acts.end{justify-content:flex-end;padding:4px 0 0}
+.sheet-form{padding:6px 18px 14px;display:grid}
+.sheet-form .ui-field{margin-bottom:10px}
+.sheet-form .opt-d{margin:0 0 6px}
+.sheet-err{margin:0 0 8px;color:var(--danger);font-size:12px}
+.sheet-acts + .sheet-err,.sheet-list + .sheet-err{padding:0 18px}
+.sheet-warn{margin:0 0 10px;color:var(--danger);font-size:13px}
+.wform{display:grid;gap:12px;width:100%;justify-items:center}
+.wform .ui-field{margin:0;width:100%}

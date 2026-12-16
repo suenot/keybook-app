@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-16
+
+### Changed
+- The key file is encrypted with your password. In Settings the second option is now "A file locked with a password": choosing it asks for a password (at least 12 characters, twice), encrypts the key and only then moves it. The file is a standard age file locked with scrypt, so a copy of it opens nothing without the password. 0.10.0 kept that file in the clear.
+- With the key in that file, KeyBook opens with a password field instead of the fingerprint button. The Keychain path is unchanged.
+- The move to a file no longer asks for Touch ID: the new password confirms it.
+
+### Added
+- "Change password…" in Settings for the key file.
+- A key file left unencrypted by 0.10.0 opens Settings at start with a form that locks it.
+- keybook-core 0.11.0: the `keybook` CLI asks for the password in the terminal, the MCP server shows a system password dialog once per session, and `keybook key-password` changes the password.
+
 ## [0.10.0] - 2026-12-16
 
 ### Added

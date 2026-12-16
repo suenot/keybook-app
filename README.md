@@ -19,7 +19,7 @@ Exchange logins, API keys, 2FA codes and secure notes, encrypted on your Mac. Th
 ## What it does
 
 - **Everything is encrypted.** Names, sites and usernames are encrypted along with passwords, so the vault file does not tell anybody what you hold or where.
-- **The key stays on your Mac.** It lives in the macOS Keychain or, if you choose in Settings, in a file of its own, never next to the vault. No cloud sync, no server in the middle.
+- **The key stays on your Mac.** It lives in the macOS Keychain or, if you choose in Settings, in a file locked with your password, never next to the vault. No cloud sync, no server in the middle.
 - **Two-factor codes built in.** Live TOTP codes with a countdown sit next to their login, or all together in one view.
 - **Agents need your fingerprint.** KeyBook ships an [MCP](https://modelcontextprotocol.io) server for Claude Code and other agents. They can look up names, but every password or code is released only after a Touch ID confirmation, each time.
 - **Import from anywhere, export when you leave.** Chrome, Edge, Brave, Firefox, Safari, Yandex, 1Password, Bitwarden, LastPass, KeePass, any CSV; 2FA from the Authenticator extension, Google Authenticator and Aegis. Importing the same file twice changes nothing.
@@ -72,7 +72,7 @@ Needs [Rust](https://www.rust-lang.org/tools/install) and [Bun](https://bun.sh) 
 
 ### Local signing
 
-The release builds are signed ad hoc, so macOS sees every new version as a different program and asks for the login password when it first reads the vault key from the Keychain (click Always Allow once per version). Builds without an Apple Team ID, locally signed ones included, get that prompt after every rebuild too, once for the app and once for the `keybook` CLI and MCP server, because the Keychain ties the permission to the exact build. To stop the prompts, open Settings (⌘,) and keep the vault key in a file. For your own builds, create a signing certificate once and `bun run app:build` uses it, so the identity stays the same across rebuilds:
+The release builds are signed ad hoc, so macOS sees every new version as a different program and asks for the login password when it first reads the vault key from the Keychain (click Always Allow once per version). Builds without an Apple Team ID, locally signed ones included, get that prompt after every rebuild too, once for the app and once for the `keybook` CLI and MCP server, because the Keychain ties the permission to the exact build. To stop the prompts, open Settings (⌘,) and keep the vault key in a file locked with a password. For your own builds, create a signing certificate once and `bun run app:build` uses it, so the identity stays the same across rebuilds:
 
 ```sh
 openssl req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -days 3650 -subj "/CN=KeyBook Local Signing" \
@@ -100,12 +100,12 @@ Asking for the fingerprint when the key is read needs a Developer ID signature w
 
 ## Security: what this does and does not do
 
-- **Does:** keep the vault unreadable without the Keychain key, keep names and URLs encrypted, never print secrets in logs, gate agent access behind Touch ID.
+- **Does:** keep the vault unreadable without the vault key, keep names and URLs encrypted, never print secrets in logs, gate agent access behind Touch ID.
 - **Does not:** make your Mac a sandbox. A program running as you can still ask the Keychain for the key, and macOS then asks you to allow it. The Touch ID gate protects the MCP interface, not the whole machine.
-- **Key in a file (your choice in Settings):** no Keychain prompts, but any program running as you can read the key without asking; FileVault protects it while the Mac is off. Touch ID confirms the move. The Keychain stays the safer default.
+- **Key in a file (your choice in Settings):** no Keychain prompts. The file is encrypted with your password (age with scrypt, the format of `age -p`), so a copy of it opens nothing without the password. KeyBook asks for the password when it opens; the CLI and the MCP server ask once per session. Use at least 12 characters, longer is better, and keep the recovery key: it is the only way back if you forget the password. A key file left unencrypted by 0.10.0 opens Settings at start until you lock it.
 - **Exports are plain text.** Touch ID confirms them; delete the file when you are done.
 - **No independent audit.** The building blocks (age, fnox, RustCrypto) are open source and widely used. KeyBook's own code is new: read it before you trust it with real money.
-- The app has no Apple Team ID, so after each update the Keychain asks for permission again. Keeping the key in a file (Settings) stops these prompts, at the cost described above.
+- The app has no Apple Team ID, so after each update the Keychain asks for permission again. Keeping the key in a file locked with a password (Settings) stops these prompts; KeyBook then asks for your password instead.
 
 ## Repository notes
 

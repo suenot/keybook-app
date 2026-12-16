@@ -20,6 +20,7 @@ export default function App() {
   const [locked, setLocked] = createSignal(false);
   const [lockMsg, setLockMsg] = createSignal('');
   const [unlocking, setUnlocking] = createSignal(false);
+  const [needsPassword, setNeedsPassword] = createSignal(false);
   const [version, setVersion] = createSignal('');
   const [recovery, setRecovery] = createSignal<string | null>(null);
   const [entries, setEntries] = createSignal<Entry[]>([]);
@@ -44,7 +45,8 @@ export default function App() {
 
   const reload = async () => setEntries(await api.list());
 
-  // The vault key is not touched until the fingerprint is confirmed.
+  // The vault key is not touched until the fingerprint is confirmed (key in the Keychain) or the
+  // password is given (key in a file locked with a password).
   const unlock = async () => {
     setUnlocking(true);
     setLockMsg('');
@@ -58,14 +60,35 @@ export default function App() {
     setUnlocking(false);
   };
 
+  const unlockWithPassword = async (password: string) => {
+    setUnlocking(true);
+    setLockMsg('');
+    try {
+      await api.unlockPassword(password);
+      await reload();
+      setLocked(false);
+      setUnlocking(false);
+      return true;
+    } catch (e) {
+      setLockMsg(String(e));
+      setUnlocking(false);
+      return false;
+    }
+  };
+
   onMount(async () => {
     try {
       const s = await api.status();
       setVersion(s.version);
       setInitialized(s.initialized);
       setLocked(s.initialized);
+      setNeedsPassword(s.password);
       setReady(true);
-      if (s.initialized) await unlock();
+      if (s.initialized && !s.password) {
+        await unlock();
+        // The unlocked key file of 0.10.0: Settings asks for a password right away.
+        if (s.plain_file && !locked()) openSettings();
+      }
     } catch (e) {
       say(String(e));
     }
@@ -163,17 +186,34 @@ export default function App() {
   window.addEventListener('keydown', onKey);
   onCleanup(() => window.removeEventListener('keydown', onKey));
 
-  const moveKey = async (to: KeyStore['kind']) => {
+  const moveKey = async (to: KeyStore['kind'], password?: string) => {
     setBusy(true);
-    say(to === 'file' ? 'Confirm with Touch ID…' : 'Moving the key…');
+    say(to === 'file' ? 'Encrypting the key…' : 'Moving the key…');
     try {
-      setKeyStore(await api.moveKey(to));
-      say(to === 'file' ? 'The key is in a file now. macOS will not ask for it again.' : 'The key is back in the Keychain.');
+      setKeyStore(await api.moveKey(to, password));
+      setNeedsPassword(to === 'file');
+      say(to === 'file' ? 'The key is in a file locked with your password. macOS will not ask for it again.' : 'The key is back in the Keychain.');
+      setBusy(false);
+      return null;
     } catch (e) {
-      say(String(e));
+      setToast('');
       setKeyStore(await api.keyStore().catch(() => keyStore()));
+      setBusy(false);
+      return String(e);
     }
-    setBusy(false);
+  };
+
+  const changeKeyPassword = async (current: string, next: string) => {
+    setBusy(true);
+    try {
+      await api.changeKeyPassword(current, next);
+      say('Password changed.');
+      setBusy(false);
+      return null;
+    } catch (e) {
+      setBusy(false);
+      return String(e);
+    }
   };
 
   const createVault = async () => {
@@ -256,7 +296,7 @@ export default function App() {
 
   return (
     <Show when={ready()} fallback={<div class="boot" />}>
-      <Show when={!(initialized() && locked() && !recovery())} fallback={<Locked version={version()} busy={unlocking()} msg={lockMsg()} onUnlock={unlock} />}>
+      <Show when={!(initialized() && locked() && !recovery())} fallback={<Locked version={version()} busy={unlocking()} msg={lockMsg()} password={needsPassword()} onUnlock={unlock} onPassword={unlockWithPassword} />}>
       <Show when={initialized() && !recovery()} fallback={<Welcome created={!!recovery()} recovery={recovery()} busy={busy()} onCreate={createVault} onDone={() => { setRecovery(null); reload(); }} onCopy={(v) => copy(v, 'Recovery key')} />}>
         <div class="app">
           <aside class="side">
@@ -325,7 +365,7 @@ export default function App() {
         {(m) => <Transfer mode={m()} busy={busy()} onImport={doImport} onExport={doExport} onClose={() => setTransfer(null)} />}
       </Show>
       <Show when={settings()}>
-        <Settings store={keyStore()} busy={busy()} onMove={moveKey} onClose={() => setSettings(false)} />
+        <Settings store={keyStore()} busy={busy()} onMove={moveKey} onChangePassword={changeKeyPassword} onClose={() => setSettings(false)} />
       </Show>
       <Show when={toast()}><div class="toast">{toast()}</div></Show>
       </Show>
@@ -333,16 +373,36 @@ export default function App() {
   );
 }
 
-function Locked(p: { version: string; busy: boolean; msg: string; onUnlock: () => void }) {
+function Locked(p: { version: string; busy: boolean; msg: string; password: boolean; onUnlock: () => void; onPassword: (pw: string) => Promise<boolean> }) {
+  const [pw, setPw] = createSignal('');
+  const submit = async (e: SubmitEvent) => {
+    e.preventDefault();
+    if (!pw() || p.busy) return;
+    if (!(await p.onPassword(pw()))) setPw('');
+  };
   return (
     <div class="welcome">
       <div class="drag" data-tauri-drag-region />
       <div class="wbox">
         <img src="/logo.svg" alt="" class="wlogo" />
         <h1>KeyBook</h1>
-        <p>{p.busy ? 'Touch the fingerprint sensor.' : 'The vault is locked.'}</p>
-        <Show when={p.msg}><p class="lockerr">{p.msg}</p></Show>
-        <button class="primary wide" disabled={p.busy} onClick={p.onUnlock}>Unlock with fingerprint</button>
+        <Show
+          when={p.password}
+          fallback={
+            <>
+              <p>{p.busy ? 'Touch the fingerprint sensor.' : 'The vault is locked.'}</p>
+              <Show when={p.msg}><p class="lockerr">{p.msg}</p></Show>
+              <button class="primary wide" disabled={p.busy} onClick={p.onUnlock}>Unlock with fingerprint</button>
+            </>
+          }
+        >
+          <form class="wform" onSubmit={submit}>
+            <p>{p.busy ? 'Checking the password…' : 'Enter your KeyBook password.'}</p>
+            <Input type="password" aria-label="KeyBook password" value={pw()} onChange={setPw} autofocus />
+            <Show when={p.msg}><p class="lockerr" role="alert">{p.msg}</p></Show>
+            <button type="submit" class="primary wide" disabled={p.busy || !pw()}>Unlock</button>
+          </form>
+        </Show>
         <Show when={p.version}><span class="ver">v{p.version}</span></Show>
       </div>
     </div>
