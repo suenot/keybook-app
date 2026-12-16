@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-16
+
+### Fixed
+- The New item button (+) next to search is the same height as the search field again. Since 0.7.0 the field kept the bottom margin of form fields, so the button stretched taller and sat lower.
+
 ## [0.7.0] - 2026-12-16
 
 ### Added
