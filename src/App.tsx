@@ -8,6 +8,16 @@ import { Checkbox, Input, PlusButton, Select, TextArea } from './ui';
 type Filter = { t: 'all' } | { t: 'otp' } | { t: 'fav' } | { t: 'login' } | { t: 'note' } | { t: 'folder'; v: string };
 
 const CLEAR_MS = 30_000;
+/** A key move or a password change shows its progress at least this long, so a fast one is still seen. */
+const MIN_WORK_MS = 2000;
+/** Resolves with the work's value no sooner than MIN_WORK_MS; an error comes back at once. */
+const atLeast = async <T,>(work: Promise<T>): Promise<T> => {
+  const t0 = performance.now();
+  const v = await work;
+  const left = MIN_WORK_MS - (performance.now() - t0);
+  if (left > 0) await new Promise((r) => setTimeout(r, left));
+  return v;
+};
 
 interface LiveCode { code: string; period: number; exp: number }
 /** A PEM private key (PKCS#8, PKCS#1, OpenSSH) kept in the password field. */
@@ -188,9 +198,8 @@ export default function App() {
 
   const moveKey = async (to: KeyStore['kind'], password?: string) => {
     setBusy(true);
-    say(to === 'file' ? 'Encrypting the key…' : 'Moving the key…');
     try {
-      setKeyStore(await api.moveKey(to, password));
+      setKeyStore(await atLeast(api.moveKey(to, password)));
       setNeedsPassword(to === 'file');
       say(to === 'file' ? 'The key is in a file locked with your password. macOS will not ask for it again.' : 'The key is back in the Keychain.');
       setBusy(false);
@@ -206,7 +215,7 @@ export default function App() {
   const changeKeyPassword = async (current: string, next: string) => {
     setBusy(true);
     try {
-      await api.changeKeyPassword(current, next);
+      await atLeast(api.changeKeyPassword(current, next));
       say('Password changed.');
       setBusy(false);
       return null;

@@ -35,6 +35,8 @@ export function Settings(p: {
   const [b, setB] = createSignal('');
   const [cur, setCur] = createSignal('');
   const [err, setErr] = createSignal('');
+  /** What is running now, shown under a progress bar; '' when idle. */
+  const [work, setWork] = createSignal('');
   const reset = () => {
     setForm(null);
     setA('');
@@ -48,7 +50,9 @@ export function Settings(p: {
     setErr('');
     if (k === 'file') return setForm('set');
     reset();
+    setWork('Moving the key to the Keychain…');
     const e = await p.onMove(k);
+    setWork('');
     if (e) setErr(e);
   };
 
@@ -59,7 +63,9 @@ export function Settings(p: {
     if (bad) return setErr(bad);
     if (mode() === 'change' && !cur()) return setErr('Enter the current password.');
     setErr('');
+    setWork(mode() === 'change' ? 'Changing the password…' : plain() ? 'Locking the key file…' : 'Moving the key to a locked file…');
     const e = mode() === 'change' ? await p.onChangePassword(cur(), a()) : await p.onMove('file', a());
+    setWork('');
     if (e) setErr(e);
     else reset();
   };
@@ -95,15 +101,21 @@ export function Settings(p: {
             )}
           </For>
         </div>
-        <Show when={p.store?.kind === 'file' && p.store.locked && !mode()}>
+        <Show when={work()}>
+          <div class="meter sheet-work" aria-live="polite">
+            <div class="meter-bar busy"><i /></div>
+            <span class="meter-t">{work()}</span>
+          </div>
+        </Show>
+        <Show when={p.store?.kind === 'file' && p.store.locked && !mode() && !work()}>
           <div class="sheet-acts">
             <button class="mini" disabled={p.busy} onClick={() => setForm('change')}>Change password…</button>
           </div>
         </Show>
-        <Show when={!mode() && err()}>
+        <Show when={!mode() && !work() && err()}>
           <p class="sheet-err" role="alert">{err()}</p>
         </Show>
-        <Show when={mode()}>
+        <Show when={mode() && !work()}>
           <form class="sheet-form" onSubmit={submit}>
             <Show when={plain()}>
               <p class="sheet-warn">The key file is not encrypted yet. Choose a password to lock it.</p>
@@ -122,7 +134,7 @@ export function Settings(p: {
                 <button type="button" class="ghost" disabled={p.busy} onClick={reset}>Cancel</button>
               </Show>
               <button type="submit" class="primary" disabled={p.busy || !a() || !b()}>
-                {p.busy ? 'Encrypting…' : mode() === 'change' ? 'Change password' : plain() ? 'Lock the file' : 'Move key to file'}
+                {mode() === 'change' ? 'Change password' : plain() ? 'Lock the file' : 'Move key to file'}
               </button>
             </div>
           </form>

@@ -114,3 +114,15 @@ Errors: "Use at least 12 characters.", "The two passwords differ.", "Enter the c
 Footer: "Moving copies the key, checks the copy, then removes the old one. Your items stay as they are." (the Touch ID sentence is gone: the password now confirms the move to a file)
 Toasts: "Encrypting the key…", "The key is in a file locked with your password. macOS will not ask for it again.", "Password changed."
 CLI and MCP prompts: "Enter your KeyBook password to open the vault." / "An AI agent asks to use your KeyBook vault. Enter your KeyBook password to open it for this session." / "Wrong password. Enter your KeyBook password again." The agent dialog names who asks and for how long, so the user knows why it appeared.
+
+## Settings: progress of a key move (0.11.1)
+
+Request: the move to a file finished at once and the owner did not see it happen; show the move for at least 2 seconds, with the same bar as RSA key generation.
+
+Meanings, picked:
+1. Something is happening to the key right now, and where it is going.
+2. It ended: the radio moves and the toast says where the key is.
+Dropped: the inner steps (copy, check, remove the old one). The core does them in one call, so a step list would claim progress it cannot see; the footer already names the steps.
+
+Bar label, variants for the move to a file: "Moving the key to a locked file…" (chosen: the action and the destination, in the words of the option); "Encrypting the key…" (old toast; says how, not where); "Locking the key in a file…"; "Moving the key…"; "Saving the key to the file…"; "Encrypting and moving the key…".
+Other labels follow the same pattern: "Moving the key to the Keychain…", "Locking the key file…" (button "Lock the file"), "Changing the password…" (button "Change password").

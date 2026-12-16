@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-16
+
+### Changed
+- Moving the vault key and changing its password show a progress bar in Settings with what is going on ("Moving the key to a locked file…", "Moving the key to the Keychain…", "Locking the key file…", "Changing the password…"), the same bar as RSA key generation. It stays at least 2 seconds, so a move that takes a few milliseconds is still seen; the result appears when the bar ends. An error, such as a wrong current password, shows at once.
+- The "Encrypting the key…" toast is gone: the bar in Settings says it.
+
 ## [0.11.0] - 2026-12-16
 
 ### Changed
