@@ -55,3 +55,30 @@ Notes under the set, variants considered for Basic:
 - "Most sites take these eight."
 For URL-safe: "Nothing to escape in URLs, connection strings and .env files." (chosen) over "For database passwords and links."
 For Standard: "No quotes, backslash, backtick or pipe, which often break forms and configs." For All: "Every special character on the keyboard, for sites without limits."
+
+## Settings: where the vault key is kept (0.10.0, 2026-12-16)
+
+Request: the Keychain keeps asking for permission; let me choose not to keep the key there.
+
+Meanings, picked:
+1. What is being chosen: the place of the one key that opens every password.
+2. Keychain: macOS guards the key, other apps must ask; the cost is the prompt after each KeyBook update.
+3. File: the prompts stop; the cost is that any app you run can read it, and only FileVault protects it while the Mac is off.
+4. A move is safe: the key is copied and checked before the old copy goes, items are not touched.
+Dropped: Team ID and cdhash details (README only), recovery key reminder (shown at setup).
+
+Section label, variants: Vault key; Key storage; Where the key is kept; Keep the vault key in; Store the key in; Key location; Where KeyBook keeps your key; Encryption key; Unlock key; Master key storage.
+Chosen: "Keep the vault key in", it reads as one sentence with each option ("Keep the vault key in macOS Keychain / a file on this Mac"), so no extra word explains the choice.
+
+Option names: macOS Keychain / Keychain / System Keychain; A file on this Mac / Key file / Local file / File in your home folder. Chosen "macOS Keychain" (what people know) and "A file on this Mac" (says it stays local).
+
+Keychain note, variants:
+- "macOS guards the key: other apps have to ask you first. After each KeyBook update, macOS asks once more." (chosen: the protection and the exact cost)
+- "Safest. Other apps need your permission; macOS asks again after updates."
+- "Protected by macOS. Expect a password prompt after each update."
+File note, variants:
+- "macOS stops asking. Any app you run can read the file; FileVault protects it while the Mac is off." (chosen: the gain first, then the plain cost)
+- "No permission prompts. Less protected: apps you run can read it."
+- "Readable only by your user. No prompts."  (rejected: "only by your user" sounds safer than it is)
+Footer: "Moving copies the key, checks the copy, then removes the old one. Your items stay as they are. Touch ID confirms a move to a file."
+Toasts: "The key is in a file now. macOS will not ask for it again." / "The key is back in the Keychain."

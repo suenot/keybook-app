@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-16
+
+### Added
+- Settings (the button under Export, or ⌘,) with one choice: keep the vault key in the macOS Keychain or in a file on this Mac. KeyBook builds have no Apple Team ID, so the Keychain asks for permission after every update, once for the app and once for the CLI and MCP server; with the key in a file it stops asking. The trade-off is spelled out next to each option: a file can be read by any app you run, and FileVault protects it while the Mac is off. Touch ID confirms a move to a file. Moving copies the key, checks the copy, then removes the old one; items are not touched.
+
+### Changed
+- keybook-core 0.10.0. The welcome screen says "the stored key" instead of "the Keychain item", since the key may live in a file.
+
 ## [0.9.0] - 2026-12-16
 
 ### Added

@@ -1,7 +1,8 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
-import { api, blankEntry, type Entry } from './api';
+import { api, blankEntry, type Entry, type KeyStore } from './api';
 import { Transfer, type Format, type Source } from './Transfer';
 import { Generator } from './Generator';
+import { Settings } from './Settings';
 import { Checkbox, Input, PlusButton, Select, TextArea } from './ui';
 
 type Filter = { t: 'all' } | { t: 'otp' } | { t: 'fav' } | { t: 'login' } | { t: 'note' } | { t: 'folder'; v: string };
@@ -29,6 +30,8 @@ export default function App() {
   const [toast, setToast] = createSignal('');
   const [busy, setBusy] = createSignal(false);
   const [transfer, setTransfer] = createSignal<'import' | 'export' | null>(null);
+  const [settings, setSettings] = createSignal(false);
+  const [keyStore, setKeyStore] = createSignal<KeyStore | null>(null);
   const [codes, setCodes] = createSignal<Record<string, LiveCode>>({});
   const [now, setNow] = createSignal(Date.now());
   let toastTimer: number | undefined;
@@ -141,6 +144,38 @@ export default function App() {
     }, CLEAR_MS);
   };
 
+  const openSettings = async () => {
+    setSettings(true);
+    try {
+      setKeyStore(await api.keyStore());
+    } catch (e) {
+      say(String(e));
+    }
+  };
+
+  // Cmd+, opens Settings, as in every Mac app, once the vault is open.
+  const onKey = (e: KeyboardEvent) => {
+    if (e.metaKey && e.key === ',' && initialized() && !locked() && !recovery()) {
+      e.preventDefault();
+      openSettings();
+    }
+  };
+  window.addEventListener('keydown', onKey);
+  onCleanup(() => window.removeEventListener('keydown', onKey));
+
+  const moveKey = async (to: KeyStore['kind']) => {
+    setBusy(true);
+    say(to === 'file' ? 'Confirm with Touch ID…' : 'Moving the key…');
+    try {
+      setKeyStore(await api.moveKey(to));
+      say(to === 'file' ? 'The key is in a file now. macOS will not ask for it again.' : 'The key is back in the Keychain.');
+    } catch (e) {
+      say(String(e));
+      setKeyStore(await api.keyStore().catch(() => keyStore()));
+    }
+    setBusy(false);
+  };
+
   const createVault = async () => {
     setBusy(true);
     try {
@@ -244,7 +279,8 @@ export default function App() {
             </nav>
             <div class="side-foot">
               <button class="ghost" disabled={busy()} onClick={() => setTransfer('import')}>Import…</button>
-              <button class="ghost" disabled={busy()} onClick={() => setTransfer('export')}>Export…</button>            </div>
+              <button class="ghost" disabled={busy()} onClick={() => setTransfer('export')}>Export…</button>
+              <button class="ghost" disabled={busy()} onClick={openSettings}>Settings…</button>            </div>
           </aside>
 
           <section class="list">
@@ -287,6 +323,9 @@ export default function App() {
       </Show>
       <Show when={transfer()}>
         {(m) => <Transfer mode={m()} busy={busy()} onImport={doImport} onExport={doExport} onClose={() => setTransfer(null)} />}
+      </Show>
+      <Show when={settings()}>
+        <Settings store={keyStore()} busy={busy()} onMove={moveKey} onClose={() => setSettings(false)} />
       </Show>
       <Show when={toast()}><div class="toast">{toast()}</div></Show>
       </Show>
@@ -470,7 +509,7 @@ function Welcome(p: { created: boolean; recovery: string | null; busy: boolean; 
         <h1>KeyBook</h1>
         <Show when={!p.created} fallback={
           <>
-            <p>Your vault is created. This recovery key is the only way back in if the Keychain item is lost. Store it offline. It is shown once.</p>
+            <p>Your vault is created. This recovery key is the only way back in if the stored key is lost. Store it offline. It is shown once.</p>
             <pre class="rk">{p.recovery}</pre>
             <div class="wacts">
               <button class="ghost" onClick={() => p.onCopy(p.recovery ?? '')}>Copy key</button>

@@ -46,6 +46,8 @@ export interface GenSpec {
   separator_max: number;
   ambiguous: string;
 }
+/** Where the vault key is kept (keybook-core identity::StoreInfo). */
+export interface KeyStore { kind: 'keychain' | 'file'; path: string | null; file: string; fixed: boolean }
 export interface ImportReport { source: string; rows: number; imported: number; merged_2fa: number; duplicates: number; already_in_vault: number; skipped: number }
 
 export const api = {
@@ -60,6 +62,8 @@ export const api = {
   exportVault: (format: string, path: string) => invoke<number>('export_vault', { format, path }),
   generate: (recipe: Recipe) => invoke<Generated>('generate_password', { recipe }),
   generatorSpec: () => invoke<GenSpec>('generator_spec'),
+  keyStore: () => invoke<KeyStore>('key_store'),
+  moveKey: (to: KeyStore['kind']) => invoke<KeyStore>('move_key', { to }),
   totpCodes: (items: { id: string; totp: string }[]) => invoke<OtpCode[]>('totp_codes', { items }),
   pickFile: async () => {
     const p = await open({ multiple: false, filters: [{ name: 'Password export', extensions: ['csv', 'json', 'txt'] }] });

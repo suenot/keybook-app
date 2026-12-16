@@ -1,3 +1,4 @@
+use keybook_core::identity::{self, IdentityStore, StoreInfo};
 use keybook_core::{auth, export, import, Entry, Vault};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
@@ -101,6 +102,34 @@ fn vault_init() -> Result<String, String> {
     Ok(k)
 }
 
+/// Where the vault key is kept: the Keychain or a file. Does not read the key.
+#[tauri::command]
+fn key_store() -> Result<StoreInfo, String> {
+    vault().key_store().map_err(err)
+}
+
+/// Moves the vault key between the Keychain and a file (copy, check, then remove the old copy).
+/// A file is less protected than the Keychain, so a move there is confirmed with the fingerprint.
+#[tauri::command]
+async fn move_key(to: String) -> Result<StoreInfo, String> {
+    need_unlock()?;
+    if IdentityStore::env_fixed() {
+        return Err("KEYBOOK_IDENTITY_FILE is set, so the key stays in that file".into());
+    }
+    let target = identity::store_named(&to).map_err(err)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        if matches!(target, IdentityStore::File(_)) {
+            match auth::confirm_fingerprint("keep the vault key in a file") {
+                Ok(()) | Err(auth::AuthError::Unavailable(_)) => {}
+                Err(e) => return Err(err(e)),
+            }
+        }
+        vault().move_key(target).map_err(err)
+    })
+    .await
+    .map_err(err)?
+}
+
 #[tauri::command]
 fn recovery_key() -> Result<String, String> {
     need_unlock()?;
@@ -149,7 +178,7 @@ async fn export_vault(format: String, path: String) -> Result<usize, String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![vault_status, unlock, vault_init, recovery_key, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes, generate_password, generator_spec])
+        .invoke_handler(tauri::generate_handler![vault_status, unlock, vault_init, recovery_key, key_store, move_key, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes, generate_password, generator_spec])
         .run(tauri::generate_context!())
         .expect("error while running KeyBook");
 }
