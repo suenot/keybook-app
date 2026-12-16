@@ -2,7 +2,7 @@ import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount }
 import { api, blankEntry, type Entry } from './api';
 import { Transfer, type Format, type Source } from './Transfer';
 import { Generator } from './Generator';
-import { Checkbox, Input, Select, TextArea } from './ui';
+import { Checkbox, Input, PlusButton, Select, TextArea } from './ui';
 
 type Filter = { t: 'all' } | { t: 'otp' } | { t: 'fav' } | { t: 'login' } | { t: 'note' } | { t: 'folder'; v: string };
 
@@ -249,7 +249,7 @@ export default function App() {
             <div class="drag" data-tauri-drag-region />
             <div class="list-top">
               <Input class="search" type="search" aria-label="Search" placeholder="Search name, site, user, folder" value={query()} onChange={setQuery} />
-              <button class="plus" title="New item" onClick={() => { setSelId(null); setDraft(blankEntry()); }}>+</button>
+              <PlusButton class="plus" title="New item" onClick={() => { setSelId(null); setDraft(blankEntry()); }} />
             </div>
             <div class="rows">
               <For each={visible()} fallback={<div class="empty">Nothing here yet</div>}>

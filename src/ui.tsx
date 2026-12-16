@@ -1,4 +1,5 @@
 import { For, Show, splitProps, type JSX } from 'solid-js';
+import * as KButton from '@kobalte/core/button';
 import * as KCheckbox from '@kobalte/core/checkbox';
 import * as KNumber from '@kobalte/core/number-field';
 import * as KSegmented from '@kobalte/core/segmented-control';
@@ -199,5 +200,16 @@ export function SliderField(p: { label: string; min: number; max: number; step?:
         <KNumber.Input class="ui-input ui-number-input" aria-label={p.label} />
       </KNumber.Root>
     </KSlider.Root>
+  );
+}
+
+/** Square icon button with a drawn plus, centered exactly (a text "+" sits on the font's math axis, below center). */
+export function PlusButton(p: { title: string; onClick: () => void; class?: string }) {
+  return (
+    <KButton.Root class={'ui-icon-btn ' + (p.class ?? '')} title={p.title} aria-label={p.title} onClick={p.onClick}>
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <path d="M7 1.5v11M1.5 7h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none" />
+      </svg>
+    </KButton.Root>
   );
 }

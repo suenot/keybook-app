@@ -32,8 +32,10 @@ nav{flex:1;overflow:auto;padding:0 10px}
 .list-top{display:flex;align-items:center;gap:8px;padding:0 14px 10px}
 .list-top .search{flex:1;min-width:0;margin:0}
 .search .ui-input{height:32px}
-.plus{flex:none;width:32px;height:32px;padding:0;display:grid;place-items:center;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--surface);font-size:18px;line-height:1;cursor:default}
-.plus:hover{border-color:var(--accent)}
+.plus{flex:none;width:32px;height:32px}
+.ui-icon-btn{padding:0;display:grid;place-items:center;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--surface);color:var(--text);box-shadow:0 1px 2px #0000000d;cursor:default;transition:border-color .12s}
+.ui-icon-btn svg{display:block}
+.ui-icon-btn:hover{border-color:var(--accent)}
 .rows{flex:1;overflow:auto;padding:0 8px}
 .row{display:flex;gap:10px;align-items:center;width:100%;padding:8px 10px;border:0;background:none;border-radius:var(--r-ctl);text-align:left;cursor:default}
 .row:hover{background:var(--hover)}

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-16
+
+### Fixed
+- The New item button (+) is drawn, not typed: the plus sits exactly in the middle (a text "+" sits on the font's math axis, below center), and the button has the same shadow and corners as the search field. It is a Kobalte Button now.
+
 ## [0.7.1] - 2026-12-16
 
 ### Fixed
