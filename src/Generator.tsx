@@ -1,17 +1,22 @@
 import { Show, createEffect, createSignal, on, onMount } from 'solid-js';
-import { api, type Algorithm, type GenSpec, type Recipe } from './api';
+import { api, type Algorithm, type GenSpec, type Generated, type Recipe } from './api';
 import { Input, Segmented, SliderField, Switch, Toggles } from './ui';
 
 const STORE = 'keybook.generator';
-const ORDER: Algorithm[] = ['random', 'passphrase', 'pin', 'key'];
-const NAMES: Record<Algorithm, string> = { random: 'Characters', passphrase: 'Words', pin: 'PIN', key: 'Key' };
+const ORDER: Algorithm[] = ['random', 'passphrase', 'pin', 'key', 'rsa'];
+// the tabs: RSA key pairs live under Key
+const TABS: Algorithm[] = ['random', 'passphrase', 'pin', 'key'];
+const NAMES: Record<Algorithm, string> = { random: 'Characters', passphrase: 'Words', pin: 'PIN', key: 'Key', rsa: 'Key' };
+const PUBLIC_FORMATS = [{ value: 'pem', label: 'PEM' }, { value: 'openssh', label: 'OpenSSH' }];
+// key type value of random bytes; RSA types are their sizes
+const BYTES = 'bytes';
 const SEPARATORS: [string, string][] = [['-', '-'], ['.', '.'], ['_', '_'], [' ', 'Space'], ['', 'None']];
 const ENCODINGS = ['hex', 'base64url', 'base32'] as const;
 // a toggle group item needs a non-empty value; this one stands for "no separator"
 const NONE = 'none';
 
 type Recipes = Record<Algorithm, Recipe>;
-type Saved = { algorithm?: Algorithm; recipes?: Partial<Recipes> };
+type Saved = { algorithm?: Algorithm; key?: Algorithm; recipes?: Partial<Recipes> };
 
 let specLoad: Promise<GenSpec> | null = null;
 const loadSpec = () => (specLoad ??= api.generatorSpec());
@@ -33,27 +38,34 @@ export const strength = (bits: number) =>
  * and written straight into the field; every change of a setting makes a new one. Settings are
  * remembered per Mac user in localStorage; they are not secrets.
  */
-export function Generator(p: { tick: number; previous: string; current: string; onValue: (v: string) => void; onRestore: () => void; onDone: () => void }) {
+export function Generator(p: { tick: number; previous: string; current: string; onValue: (v: string, publicKey?: string) => void; onRestore: () => void; onDone: () => void }) {
   const saved = readSaved();
   const [spec, setSpec] = createSignal<GenSpec | null>(null);
   const [alg, setAlg] = createSignal<Algorithm>(saved.algorithm && ORDER.includes(saved.algorithm) ? saved.algorithm : 'random');
   const [recipes, setRecipes] = createSignal<Recipes | null>(null);
-  const [made, setMade] = createSignal<{ value: string; bits: number } | null>(null);
+  // the Key tab remembers whether it last made random bytes or an RSA pair
+  const [keyAlg, setKeyAlg] = createSignal<Algorithm>(saved.algorithm === 'rsa' || saved.key === 'rsa' ? 'rsa' : 'key');
+  const [made, setMade] = createSignal<Generated | null>(null);
+  const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal('');
 
+  // only the newest request may write the field; an RSA key can finish after a later quick one
   let seq = 0;
   const run = async () => {
     const r = recipes()?.[alg()];
     if (!r) return;
     const my = ++seq;
+    setBusy(true);
     try {
       const g = await api.generate(r);
       if (my !== seq) return;
       setError('');
       setMade(g);
-      p.onValue(g.value);
+      p.onValue(g.value, g.public_key);
     } catch (e) {
       if (my === seq) setError(String(e));
+    } finally {
+      if (my === seq) setBusy(false);
     }
   };
 
@@ -72,7 +84,7 @@ export function Generator(p: { tick: number; previous: string; current: string; 
   // the Generate button next to the field asks for a new value
   createEffect(on(() => p.tick, () => void run(), { defer: true }));
 
-  const persist = () => localStorage.setItem(STORE, JSON.stringify({ algorithm: alg(), recipes: recipes() }));
+  const persist = () => localStorage.setItem(STORE, JSON.stringify({ algorithm: alg(), key: keyAlg(), recipes: recipes() }));
   const cur = () => recipes()?.[alg()] as Record<string, unknown> | undefined;
   const num = (k: string) => Number(cur()?.[k] ?? 0);
   const flag = (k: string) => Boolean(cur()?.[k]);
@@ -83,9 +95,20 @@ export function Generator(p: { tick: number; previous: string; current: string; 
     persist();
     void run();
   };
+  const tab = () => (alg() === 'rsa' ? 'key' : alg());
   const pick = (a: Algorithm) => {
-    if (a === alg()) return;
+    if (a === tab()) return;
+    setAlg(a === 'key' ? keyAlg() : a);
+    persist();
+    void run();
+  };
+  const keyType = () => (alg() === 'rsa' ? String(num('size')) : BYTES);
+  const pickKeyType = (v: string) => {
+    if (v === keyType()) return;
+    const a: Algorithm = v === BYTES ? 'key' : 'rsa';
+    if (a === 'rsa') setRecipes((prev) => (prev ? { ...prev, rsa: { ...prev.rsa, size: Number(v) } as Recipe } : prev));
     setAlg(a);
+    setKeyAlg(a);
     persist();
     void run();
   };
@@ -95,7 +118,7 @@ export function Generator(p: { tick: number; previous: string; current: string; 
   const setsOn = () => sets.filter(([k]) => flag(k)).length;
   const sw = strength;
 
-  const algOptions = ORDER.map((a) => ({ value: a, label: NAMES[a] }));
+  const algOptions = TABS.map((a) => ({ value: a, label: NAMES[a] }));
   const setsValue = () => sets.filter(([k]) => flag(k)).map(([k]) => k as string);
   // several flags in one change, so a toggle group makes one new password, not four
   const setSets = (on: string[]) => {
@@ -113,10 +136,11 @@ export function Generator(p: { tick: number; previous: string; current: string; 
   return (
     <div class="gen">
       <div class="gen-top">
-        <Segmented label="Kind of password" options={algOptions} value={alg()} onChange={(v) => pick(v as Algorithm)} />
+        <Segmented label="Kind of password" options={algOptions} value={tab()} onChange={(v) => pick(v as Algorithm)} />
         <button type="button" class="ghost" onClick={p.onDone}>Done</button>
       </div>
 
+      <Show when={busy() && alg() === 'rsa'} fallback={
       <Show when={made()}>
         {(m) => (
           <div class="meter" data-level={sw(m().bits).level}>
@@ -124,6 +148,12 @@ export function Generator(p: { tick: number; previous: string; current: string; 
             <span class="meter-t">{sw(m().bits).label}, {Math.round(m().bits)} bits</span>
           </div>
         )}
+      </Show>
+      }>
+        <div class="meter" aria-live="polite">
+          <div class="meter-bar busy"><i /></div>
+          <span class="meter-t">Making an RSA {num('size')} key…</span>
+        </div>
       </Show>
 
       <Show when={spec() && recipes()}>
@@ -170,6 +200,26 @@ export function Generator(p: { tick: number; previous: string; current: string; 
 
         <Show when={alg() === 'pin'}>
           <SliderField label="Digits" min={spec()!.pin_length[0]} max={spec()!.pin_length[1]} value={num('length')} onChange={(v) => set('length', v)} />
+        </Show>
+
+        <Show when={tab() === 'key'}>
+          <div class="gr">
+            <span class="gl">Type</span>
+            <Toggles
+              label="Key type"
+              options={[{ value: BYTES, label: 'Random' }, ...spec()!.rsa_sizes.map((s) => ({ value: String(s), label: 'RSA ' + s }))]}
+              value={keyType()}
+              onChange={pickKeyType}
+            />
+          </div>
+        </Show>
+
+        <Show when={alg() === 'rsa'}>
+          <div class="gr">
+            <span class="gl">Public key</span>
+            <Toggles label="Public key format" options={PUBLIC_FORMATS} value={str('public_format')} onChange={(v) => set('public_format', v)} />
+          </div>
+          <p class="gnote">The private key goes into the password field, the public key into its own field below.</p>
         </Show>
 
         <Show when={alg() === 'key'}>

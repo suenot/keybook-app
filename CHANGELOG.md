@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-16
+
+### Added
+- RSA key pairs in the generator. The Key tab has a Type choice: Random bytes, RSA 2048, RSA 4096 or RSA 8192. The private key (PKCS#8 PEM) goes into the item's password field, the public key into a new Public key field, as PEM or as an OpenSSH line. A 4096-bit key takes under a second, an 8192-bit key several seconds; the window stays responsive and the panel says the key is being made.
+- Public key field in items: shown in full with Copy (it is not secret), kept in the vault, and added to the end of the notes in CSV and Bitwarden CSV exports.
+
+### Changed
+- A password with line breaks (a pasted or generated key) is edited in a multi-line field labeled Private key, and shown in full, monospaced, when revealed. Pasting a multi-line key into the password field no longer drops its line breaks.
+- Generating runs off the main thread, so a slow key never freezes the window.
+- Built against keybook-core 0.8.0: the bundled CLI has `keybook generate rsa`, the MCP tool `generate_password` makes RSA pairs.
+
 ## [0.7.2] - 2026-12-16
 
 ### Fixed

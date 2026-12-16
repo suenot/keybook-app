@@ -9,6 +9,8 @@ type Filter = { t: 'all' } | { t: 'otp' } | { t: 'fav' } | { t: 'login' } | { t:
 const CLEAR_MS = 30_000;
 
 interface LiveCode { code: string; period: number; exp: number }
+/** A PEM private key (PKCS#8, PKCS#1, OpenSSH) kept in the password field. */
+const isPrivateKey = (s: string) => /^-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(s.trimStart());
 const fmtCode = (c: string) => (c.length === 6 ? c.slice(0, 3) + ' ' + c.slice(3) : c.length === 8 ? c.slice(0, 4) + ' ' + c.slice(4) : c);
 
 export default function App() {
@@ -342,7 +344,15 @@ function Detail(p: { e: Entry; live: { code: string; period: number; remaining: 
       </div>
       <Show when={p.e.kind === 'login'}>
         <Field label="Username" value={p.e.username} onCopy={() => p.onCopy(p.e.username, 'Username')} />
-        <Field label="Password" value={visible() ? p.e.password : p.e.password ? '••••••••••••' : ''} mono onCopy={() => p.onCopy(p.e.password, 'Password')} extra={<button class="mini" onClick={() => setShow(!show())}>{show() ? 'Hide' : 'Show'}</button>} />
+        <Field
+          label={isPrivateKey(p.e.password) ? 'Private key' : 'Password'}
+          value={visible() ? p.e.password : p.e.password ? '••••••••••••' : ''}
+          mono
+          block={visible() && p.e.password.includes('\n')}
+          onCopy={() => p.onCopy(p.e.password, isPrivateKey(p.e.password) ? 'Private key' : 'Password')}
+          extra={<button class="mini" onClick={() => setShow(!show())}>{show() ? 'Hide' : 'Show'}</button>}
+        />
+        <Field label="Public key" value={p.e.public_key} mono block onCopy={() => p.onCopy(p.e.public_key, 'Public key')} />
         <Field label="Website" value={p.e.url} />
         <Show when={p.e.totp}>
           <div class="f">
@@ -369,13 +379,15 @@ function Detail(p: { e: Entry; live: { code: string; period: number; remaining: 
   );
 }
 
-function Field(p: { label: string; value: string; mono?: boolean; onCopy?: () => void; extra?: any }) {
+function Field(p: { label: string; value: string; mono?: boolean; block?: boolean; onCopy?: () => void; extra?: any }) {
   return (
     <Show when={p.value}>
       <div class="f">
         <div class="fl">{p.label}</div>
-        <div class="fv">
-          <span class="val" classList={{ mono: p.mono }}>{p.value}</span>
+        <div class="fv" classList={{ top: p.block }}>
+          <Show when={p.block} fallback={<span class="val" classList={{ mono: p.mono }}>{p.value}</span>}>
+            <pre class="val keytext" classList={{ mono: p.mono }}>{p.value}</pre>
+          </Show>
           {p.extra}
           <Show when={p.onCopy}><button class="mini" onClick={p.onCopy}>Copy</button></Show>
         </div>
@@ -391,12 +403,18 @@ function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: (
   // Generate opens the generator with a new password; pressed again it makes another one
   const [gen, setGen] = createSignal(false);
   const [tick, setTick] = createSignal(0);
+  // the public key field stays once shown, also when its text is cleared
+  const [pubShown, setPubShown] = createSignal(false);
   let before = '';
+  let beforePub = '';
   const generate = () => {
     if (gen()) return setTick(tick() + 1);
     before = p.d.password;
+    beforePub = p.d.public_key;
     setGen(true);
   };
+  const genButton = () => <button type="button" class="ghost" onClick={generate}>Generate</button>;
+  const isKey = () => isPrivateKey(p.d.password);
   return (
     <div class="card">
       <div class="head">
@@ -411,11 +429,28 @@ function Editor(p: { d: Entry; set: (e: Entry) => void; busy: boolean; onSave: (
       <Input label="Folder" value={p.d.folder} onChange={(v) => up('folder', v)} />
       <Show when={p.d.kind === 'login'}>
         <Input label="Username" value={p.d.username} onChange={(v) => up('username', v)} />
-        <Input label="Password" mono value={p.d.password} onChange={(v) => up('password', v)}>
-          <button type="button" class="ghost" onClick={generate}>Generate</button>
-        </Input>
+        {/* a key has line breaks, which a one-line field would drop */}
+        <Show
+          when={p.d.password.includes('\n')}
+          fallback={<Input label="Password" mono value={p.d.password} onChange={(v) => up('password', v)} onMultilinePaste={(t) => up('password', t)}>{genButton()}</Input>}
+        >
+          <TextArea label={isKey() ? 'Private key' : 'Password'} mono class="keytext" rows={4} value={p.d.password} onChange={(v) => up('password', v)}>{genButton()}</TextArea>
+        </Show>
         <Show when={gen()}>
-          <Generator tick={tick()} previous={before} current={p.d.password} onValue={(v) => up('password', v)} onRestore={() => up('password', before)} onDone={() => setGen(false)} />
+          <Generator
+            tick={tick()}
+            previous={before}
+            current={p.d.password}
+            onValue={(v, pub) => {
+              if (pub) setPubShown(true);
+              p.set({ ...p.d, password: v, public_key: pub ?? '' });
+            }}
+            onRestore={() => p.set({ ...p.d, password: before, public_key: beforePub })}
+            onDone={() => setGen(false)}
+          />
+        </Show>
+        <Show when={pubShown() || p.d.public_key || isKey()}>
+          <TextArea label="Public key" mono class="keytext" rows={3} value={p.d.public_key} onChange={(v) => { setPubShown(true); up('public_key', v); }} />
         </Show>
         <Input label="Website" value={p.d.url} onChange={(v) => up('url', v)} />
         <Input label="One-time secret or otpauth link" mono value={p.d.totp} onChange={(v) => up('totp', v)} />

@@ -57,10 +57,11 @@ fn totp_codes(items: Vec<OtpItem>) -> Vec<OtpCode> {
         .collect()
 }
 
-/// A new password from the core generator (OS secure random). Touches no vault data.
+/// A new password from the core generator (OS secure random). Touches no vault data. Runs on a
+/// blocking thread: an RSA 8192 key takes seconds and must not freeze the window.
 #[tauri::command]
-fn generate_password(recipe: Recipe) -> Result<Generated, String> {
-    generate::generate(&recipe).map_err(err)
+async fn generate_password(recipe: Recipe) -> Result<Generated, String> {
+    tauri::async_runtime::spawn_blocking(move || generate::generate(&recipe)).await.map_err(err)?.map_err(err)
 }
 
 /// Limits and defaults of the generator, so the window shows the ranges the core enforces.

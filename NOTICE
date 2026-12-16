@@ -9,5 +9,6 @@ The built app bundles these third-party programs. They are not part of this repo
 - Kobalte (https://kobalte.dev), MIT.
 - The EFF Large Wordlist (https://www.eff.org/dice), built into keybook-core for passphrases. Electronic Frontier Foundation, CC BY 3.0 US (https://creativecommons.org/licenses/by/3.0/us/).
 - The RustCrypto crates (https://github.com/RustCrypto), MIT or Apache-2.0.
+- AWS-LC, through the Rust crates "aws-lc-rs" and "aws-lc-sys" (https://github.com/aws/aws-lc-rs), built into keybook-core for RSA keys. ISC and Apache-2.0, with parts under MIT, BSD-3-Clause and the OpenSSL license; see the crates' license files.
 
 Dependency licenses are listed in Cargo.lock and bun.lock; check them with "cargo license" and "bun pm ls".

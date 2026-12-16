@@ -33,6 +33,8 @@ type InputProps = {
   type?: string;
   /** controls shown at the right end of the field, such as a Generate button */
   children?: JSX.Element;
+  /** a pasted text with line breaks replaces the value whole (a one-line field would drop the breaks) */
+  onMultilinePaste?: (text: string) => void;
 };
 
 /** One-line text field with an optional label above it. */
@@ -50,6 +52,13 @@ export function Input(p: InputProps) {
           autofocus={p.autofocus}
           autocomplete="off"
           spellcheck={false}
+          onPaste={(e: ClipboardEvent) => {
+            const t = e.clipboardData?.getData('text/plain') ?? '';
+            if (p.onMultilinePaste && t.includes('\n')) {
+              e.preventDefault();
+              p.onMultilinePaste(t);
+            }
+          }}
         />
         {p.children}
       </div>
@@ -58,11 +67,14 @@ export function Input(p: InputProps) {
 }
 
 /** Multi-line text field that grows with its text. */
-export function TextArea(p: { label: string; value: string; onChange: (v: string) => void; rows?: number }) {
+export function TextArea(p: { label: string; value: string; onChange: (v: string) => void; rows?: number; mono?: boolean; class?: string; children?: JSX.Element }) {
   return (
-    <KText.Root class="ui-field" value={p.value} onChange={p.onChange}>
+    <KText.Root class={'ui-field ' + (p.class ?? '')} value={p.value} onChange={p.onChange}>
       <KText.Label class="ui-label">{p.label}</KText.Label>
-      <KText.TextArea class="ui-input ui-textarea" rows={p.rows ?? 5} autoResize />
+      <div class="ui-row ui-row-top">
+        <KText.TextArea class="ui-input ui-textarea" classList={{ mono: p.mono }} rows={p.rows ?? 5} autoResize spellcheck={false} />
+        {p.children}
+      </div>
     </KText.Root>
   );
 }
