@@ -33,7 +33,7 @@ const ja: Dict = {
   },
   lock: {
     touch: '指紋センサーに触れてください。', locked: 'ボルトはロックされています。', fingerprint: '指紋でロック解除',
-    checking: 'パスワードを確認しています…', enter: 'KeyBookのパスワードを入力してください。', passwordLabel: 'KeyBookのパスワード', unlock: 'ロック解除',
+    checking: 'パスワードを確認しています…', enter: 'KeyBookのパスワードを入力してください。', passwordLabel: 'KeyBookのパスワード', unlock: 'ロック解除', usePassword: 'パスワードを使う',
   },
   del: {
     ask: (name) => `「${name}」を削除しますか？`,
@@ -65,7 +65,7 @@ const ja: Dict = {
     keychain: 'macOSキーチェーン',
     keychainNote: 'macOSが鍵を守ります。ほかのアプリは先にあなたの許可が必要です。KeyBookを更新するたびに、macOSがもう一度尋ねます。',
     file: 'パスワードでロックしたファイル',
-    fileNote: 'macOSは尋ねなくなります。鍵はあなたのパスワードで暗号化されるので、ファイルだけでは何も開けません。KeyBookは起動時にパスワードを尋ねます。',
+    fileNote: 'macOSは尋ねなくなります。鍵はあなたのパスワードで暗号化されるので、ファイルだけでは何も開けません。',
     tooShort: (n) => `${n}文字以上にしてください。`,
     differ: '2つのパスワードが一致しません。',
     enterCurrent: '現在のパスワードを入力してください。',
@@ -79,6 +79,19 @@ const ja: Dict = {
     moveNote: '移動では鍵をコピーし、コピーを確認してから古い鍵を削除します。項目はそのままです。',
     icons: 'サイトのアイコンを表示',
     iconsNote: 'アイコンはそれぞれのサイトから読み込むため、そのサイトとネットワークからこのMacのアクセスが見えます。ログイン情報やパスワードは送信されません。オフにすると保存したアイコンは削除されます。',
+  },
+  protect: {
+    title: 'KeyBookが確認する頻度',
+    modes: {
+      manual: { name: '手動', note: 'パスワードはセッションごと、指紋はシークレットごとに毎回。', finger: '指紋はシークレットごとに毎回。' },
+      balanced: { name: 'バランス', note: 'パスワードは1日1回、指紋はシークレットごとに毎回。', finger: '指紋はシークレットごとに毎回。' },
+      auto: { name: '自動', note: 'パスワードは1日1回、指紋はシークレットとプログラムごとに1日1回。', finger: '指紋はシークレットとプログラムごとに1日1回。' },
+      custom: { name: 'カスタム', note: 'パスワードと指紋の間隔を自分で決めます。', finger: '指紋の間隔を自分で決めます。' },
+    },
+    note: '再起動またはロック（⌘L）の後は、すべてのプログラムで改めて確認します。エクスポートとリカバリーキーには常に指紋が必要です。',
+    password: 'パスワード', fingerprint: '指紋（シークレットごと）',
+    periods: { every: '毎回', '1h': '1時間に1回', '8h': '8時間に1回', '24h': '24時間に1回', restart: '再起動後のみ' },
+    confirm: '指紋センサーを使えません。パスワードで確認してください。', apply: '確認',
   },
   transfer: {
     import: 'インポート', export: 'エクスポート', importFrom: 'インポート元', exportAs: 'エクスポート形式',
@@ -150,6 +163,8 @@ const ja: Dict = {
     restoreVault: "ボルトを復元",
   },
   errors: {
+    agentSilent: 'このウインドウはロックされましたが、KeyBookエージェントが応答しませんでした。ほかのプログラムはまだアクセスできる可能性があります。',
+    paused: '拒否が続いたため、KeyBookは数分間確認を表示しません。',
     keyMissing: "このMacにはボルトの鍵がありません。", keyWrong: "このMacの鍵ではこのボルトを開けません。", notKey: "これはリカバリーキーではありません。リカバリーキーはAGE-SECRET-KEY-1で始まります。", notThisVault: "このリカバリーキーではこのボルトを開けません。", notBackup: "このファイルはKeyBookのバックアップではありません。",
     wrongPassword: 'パスワードが違います。',
     currentWrong: '現在のパスワードが違います。',

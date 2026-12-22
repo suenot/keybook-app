@@ -33,7 +33,7 @@ const fr: Dict = {
   },
   lock: {
     touch: 'Touchez le capteur d’empreintes.', locked: 'Le coffre est verrouillé.', fingerprint: 'Déverrouiller avec l’empreinte',
-    checking: 'Vérification du mot de passe…', enter: 'Saisissez votre mot de passe KeyBook.', passwordLabel: 'Mot de passe KeyBook', unlock: 'Déverrouiller',
+    checking: 'Vérification du mot de passe…', enter: 'Saisissez votre mot de passe KeyBook.', passwordLabel: 'Mot de passe KeyBook', unlock: 'Déverrouiller', usePassword: 'Utiliser le mot de passe',
   },
   del: {
     ask: (name) => `Supprimer "${name}"\u00a0?`,
@@ -65,7 +65,7 @@ const fr: Dict = {
     keychain: 'Trousseau macOS',
     keychainNote: 'macOS protège la clé\u00a0: les autres apps doivent d’abord vous demander. Après chaque mise à jour de KeyBook, macOS redemande une fois.',
     file: 'Un fichier verrouillé par mot de passe',
-    fileNote: 'macOS ne demande plus rien. La clé est chiffrée avec votre mot de passe\u00a0: le fichier seul n’ouvre rien. KeyBook demande le mot de passe à l’ouverture.',
+    fileNote: 'macOS ne demande plus rien. La clé est chiffrée avec votre mot de passe\u00a0: le fichier seul n’ouvre rien.',
     tooShort: (n) => `Au moins ${n} caractères.`,
     differ: 'Les deux mots de passe diffèrent.',
     enterCurrent: 'Saisissez le mot de passe actuel.',
@@ -79,6 +79,19 @@ const fr: Dict = {
     moveNote: 'Le déplacement copie la clé, vérifie la copie, puis supprime l’ancienne. Vos éléments ne changent pas.',
     icons: 'Afficher les icônes des sites',
     iconsNote: 'Chaque icône est chargée depuis son propre site\u00a0: ce site et votre réseau peuvent voir que ce Mac l’a consulté. Les identifiants et mots de passe ne sont jamais envoyés. Désactiver l’option supprime les icônes enregistrées.',
+  },
+  protect: {
+    title: 'À quelle fréquence KeyBook demande',
+    modes: {
+      manual: { name: 'Manuel', note: 'Mot de passe à chaque session, empreinte pour chaque secret.', finger: 'Empreinte pour chaque secret.' },
+      balanced: { name: 'Équilibré', note: 'Mot de passe une fois par jour, empreinte pour chaque secret.', finger: 'Empreinte pour chaque secret.' },
+      auto: { name: 'Auto', note: 'Mot de passe une fois par jour, empreinte une fois par jour pour chaque secret et chaque programme.', finger: 'Empreinte une fois par jour pour chaque secret et chaque programme.' },
+      custom: { name: 'Personnalisé', note: 'Vos propres durées pour le mot de passe et l’empreinte.', finger: 'Votre propre durée pour l’empreinte.' },
+    },
+    note: 'Après un redémarrage ou un verrouillage (⌘L), KeyBook redemande dans tous les programmes. L’export et la clé de récupération exigent toujours l’empreinte.',
+    password: 'Mot de passe', fingerprint: 'Empreinte, par secret',
+    periods: { every: 'À chaque fois', '1h': 'Une fois par heure', '8h': 'Une fois toutes les 8 heures', '24h': 'Une fois toutes les 24 heures', restart: 'Seulement après un redémarrage' },
+    confirm: 'Le capteur d’empreintes n’est pas disponible. Confirmez avec votre mot de passe.', apply: 'Confirmer',
   },
   transfer: {
     import: 'Importer', export: 'Exporter', importFrom: 'Importer depuis', exportAs: 'Exporter au format',
@@ -146,10 +159,12 @@ const fr: Dict = {
     restore: "Rétablir l’accès",
     restoring: "Vérification de la clé et rétablissement de l’accès…",
     fromBackup: "Restaurer depuis une sauvegarde…",
-    backupIntro: (name: string) => "Restaurer le coffre depuis « " + name + " ». Saisissez la clé de récupération de ce coffre.",
+    backupIntro: (name: string) => "Restaurer le coffre depuis \"" + name + "\". Saisissez la clé de récupération de ce coffre.",
     restoreVault: "Restaurer le coffre",
   },
   errors: {
+    agentSilent: 'Cette fenêtre est verrouillée, mais l’agent KeyBook n’a pas répondu. D’autres programmes ont peut-être encore accès.',
+    paused: 'Trop de demandes refusées. KeyBook ne demandera plus rien pendant quelques minutes.',
     keyMissing: "La clé du coffre n’est pas sur ce Mac.", keyWrong: "La clé de ce Mac n’ouvre pas ce coffre.", notKey: "Ce n’est pas une clé de récupération. Elle commence par AGE-SECRET-KEY-1.", notThisVault: "Cette clé de récupération n’ouvre pas ce coffre.", notBackup: "Ce fichier n’est pas une sauvegarde KeyBook.",
     wrongPassword: 'Mot de passe incorrect.',
     currentWrong: 'Le mot de passe actuel est incorrect.',

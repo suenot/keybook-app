@@ -33,7 +33,7 @@ const en = {
   },
   lock: {
     touch: 'Touch the fingerprint sensor.', locked: 'The vault is locked.', fingerprint: 'Unlock with fingerprint',
-    checking: 'Checking the password…', enter: 'Enter your KeyBook password.', passwordLabel: 'KeyBook password', unlock: 'Unlock',
+    checking: 'Checking the password…', enter: 'Enter your KeyBook password.', passwordLabel: 'KeyBook password', unlock: 'Unlock', usePassword: 'Use the password',
   },
   del: {
     ask: (name: string) => `Delete "${name}"?`,
@@ -65,7 +65,7 @@ const en = {
     keychain: 'macOS Keychain',
     keychainNote: 'macOS guards the key: other apps have to ask you first. After each KeyBook update, macOS asks once more.',
     file: 'A file locked with a password',
-    fileNote: 'macOS stops asking. The key is encrypted with your password, so the file alone opens nothing. KeyBook asks for the password when it opens.',
+    fileNote: 'macOS stops asking. The key is encrypted with your password, so the file alone opens nothing.',
     tooShort: (n: number) => `Use at least ${n} characters.`,
     differ: 'The two passwords differ.',
     enterCurrent: 'Enter the current password.',
@@ -79,6 +79,19 @@ const en = {
     moveNote: 'Moving copies the key, checks the copy, then removes the old one. Your items stay as they are.',
     icons: 'Show site icons',
     iconsNote: 'Each icon is loaded from its own site, so that site and your network can see this Mac visit it. Logins and passwords are never sent. Turning this off deletes the saved icons.',
+  },
+  protect: {
+    title: 'How often KeyBook asks',
+    modes: {
+      manual: { name: 'Manual', note: 'Password in every session, fingerprint for every secret.', finger: 'Fingerprint for every secret.' },
+      balanced: { name: 'Balanced', note: 'Password once a day, fingerprint for every secret.', finger: 'Fingerprint for every secret.' },
+      auto: { name: 'Auto', note: 'Password once a day, fingerprint once a day for each secret and program.', finger: 'Fingerprint once a day for each secret and program.' },
+      custom: { name: 'Custom', note: 'Your own periods for the password and the fingerprint.', finger: 'Your own period for the fingerprint.' },
+    },
+    note: 'After a restart or Lock (⌘L), KeyBook asks again in every program. Export and the recovery key always need the fingerprint.',
+    password: 'Password', fingerprint: 'Fingerprint, per secret',
+    periods: { every: 'Every time', '1h': 'Once an hour', '8h': 'Once every 8 hours', '24h': 'Once every 24 hours', restart: 'Only after a restart' },
+    confirm: 'The fingerprint sensor is not available. Confirm with your password.', apply: 'Confirm',
   },
   transfer: {
     import: 'Import', export: 'Export', importFrom: 'Import from', exportAs: 'Export as',
@@ -150,6 +163,8 @@ const en = {
     restoreVault: "Restore vault",
   },
   errors: {
+    agentSilent: 'This window is locked, but the KeyBook agent did not answer. Other programs may still have access.',
+    paused: 'too many refused requests, KeyBook does not ask again for a few minutes',
     keyMissing: "The vault key is not on this Mac.", keyWrong: "The key on this Mac does not open this vault.", notKey: "This is not a recovery key. It starts with AGE-SECRET-KEY-1.", notThisVault: "This recovery key does not open this vault.", notBackup: "This file is not a KeyBook backup.",
     wrongPassword: 'Wrong password.',
     currentWrong: 'The current password is wrong.',

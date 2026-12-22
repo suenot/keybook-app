@@ -1,6 +1,6 @@
 {
   "name": "keybook-app",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "license": "Unlicense",
   "private": true,
   "type": "module",

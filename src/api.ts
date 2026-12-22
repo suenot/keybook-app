@@ -20,8 +20,13 @@ export interface Entry {
   updated_us: number;
 }
 export interface OtpCode { id: string; code: string; period: number; remaining: number }
-/** password: the key is in a file locked with a password; plain_file: the unlocked key file of 0.10.0. */
-export interface Status { initialized: boolean; version: string; password: boolean; plain_file: boolean }
+/** password: the key is in a file locked with a password; open: another KeyBook program was given that password
+ *  already, so the fingerprint is enough; plain_file: the unlocked key file of 0.10.0. */
+export interface Status { initialized: boolean; version: string; password: boolean; open: boolean; plain_file: boolean }
+/** How often KeyBook asks (keybook-core policy). The periods can be chosen only in the custom mode. */
+export type Mode = 'manual' | 'balanced' | 'auto' | 'custom';
+export type Period = 'every' | '1h' | '8h' | '24h' | 'restart';
+export interface Policy { mode: Mode; password: Period; fingerprint: Period }
 export type Encoding = 'hex' | 'base64url' | 'base32';
 export type PublicFormat = 'pem' | 'openssh';
 /** Mirrors keybook-core generate::Recipe (serde tag "algorithm"). */
@@ -64,6 +69,10 @@ export const api = {
   status: () => invoke<Status>('vault_status'),
   unlock: () => invoke<void>('unlock'),
   unlockPassword: (password: string) => invoke<void>('unlock_password', { password }),
+  /** null where the mode cannot be chosen (an AppImage has no agent). */
+  protection: () => invoke<Policy | null>('protection'),
+  /** Returns what is in force now. The password only after "KeyBook needs your password". */
+  setProtection: (policy: Policy, password?: string) => invoke<Policy | null>('set_protection', { policy, password: password ?? null }),
   init: () => invoke<string>('vault_init'),
   recoveryKey: () => invoke<string>('recovery_key'),
   lock: () => invoke<void>('lock'),

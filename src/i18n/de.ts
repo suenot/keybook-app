@@ -33,7 +33,7 @@ const de: Dict = {
   },
   lock: {
     touch: 'Berühre den Fingerabdrucksensor.', locked: 'Der Tresor ist gesperrt.', fingerprint: 'Mit Fingerabdruck entsperren',
-    checking: 'Passwort wird geprüft…', enter: 'Gib dein KeyBook-Passwort ein.', passwordLabel: 'KeyBook-Passwort', unlock: 'Entsperren',
+    checking: 'Passwort wird geprüft…', enter: 'Gib dein KeyBook-Passwort ein.', passwordLabel: 'KeyBook-Passwort', unlock: 'Entsperren', usePassword: 'Passwort verwenden',
   },
   del: {
     ask: (name) => `"${name}" löschen?`,
@@ -65,7 +65,7 @@ const de: Dict = {
     keychain: 'macOS-Schlüsselbund',
     keychainNote: 'macOS schützt den Schlüssel: Andere Apps müssen dich erst fragen. Nach jedem KeyBook-Update fragt macOS noch einmal.',
     file: 'Eine mit Passwort gesperrte Datei',
-    fileNote: 'macOS fragt nicht mehr. Der Schlüssel ist mit deinem Passwort verschlüsselt, die Datei allein öffnet also nichts. KeyBook fragt beim Start nach dem Passwort.',
+    fileNote: 'macOS fragt nicht mehr. Der Schlüssel ist mit deinem Passwort verschlüsselt, die Datei allein öffnet also nichts.',
     tooShort: (n) => `Mindestens ${n} Zeichen.`,
     differ: 'Die Passwörter stimmen nicht überein.',
     enterCurrent: 'Gib das aktuelle Passwort ein.',
@@ -79,6 +79,19 @@ const de: Dict = {
     moveNote: 'Beim Verschieben wird der Schlüssel kopiert, die Kopie geprüft und erst dann der alte entfernt. Deine Einträge bleiben unverändert.',
     icons: 'Website-Symbole anzeigen',
     iconsNote: 'Jedes Symbol wird von seiner eigenen Website geladen, daher sehen diese Website und dein Netzwerk, dass dieser Mac sie aufruft. Logins und Passwörter werden nie gesendet. Beim Ausschalten werden die gespeicherten Symbole gelöscht.',
+  },
+  protect: {
+    title: 'Wie oft KeyBook fragt',
+    modes: {
+      manual: { name: 'Manuell', note: 'Passwort in jeder Sitzung, Fingerabdruck für jedes Geheimnis.', finger: 'Fingerabdruck für jedes Geheimnis.' },
+      balanced: { name: 'Ausgewogen', note: 'Passwort einmal am Tag, Fingerabdruck für jedes Geheimnis.', finger: 'Fingerabdruck für jedes Geheimnis.' },
+      auto: { name: 'Automatisch', note: 'Passwort einmal am Tag, Fingerabdruck einmal am Tag je Geheimnis und Programm.', finger: 'Fingerabdruck einmal am Tag je Geheimnis und Programm.' },
+      custom: { name: 'Eigene Einstellung', note: 'Eigene Zeiträume für Passwort und Fingerabdruck.', finger: 'Eigener Zeitraum für den Fingerabdruck.' },
+    },
+    note: 'Nach einem Neustart oder dem Sperren (⌘L) fragt KeyBook in jedem Programm neu. Export und Wiederherstellungsschlüssel brauchen immer den Fingerabdruck.',
+    password: 'Passwort', fingerprint: 'Fingerabdruck je Geheimnis',
+    periods: { every: 'Jedes Mal', '1h': 'Einmal pro Stunde', '8h': 'Einmal alle 8 Stunden', '24h': 'Einmal alle 24 Stunden', restart: 'Nur nach einem Neustart' },
+    confirm: 'Der Fingerabdrucksensor ist nicht verfügbar. Bestätige mit deinem Passwort.', apply: 'Bestätigen',
   },
   transfer: {
     import: 'Importieren', export: 'Exportieren', importFrom: 'Importieren aus', exportAs: 'Exportieren als',
@@ -150,6 +163,8 @@ const de: Dict = {
     restoreVault: "Tresor wiederherstellen",
   },
   errors: {
+    agentSilent: 'Dieses Fenster ist gesperrt, aber der KeyBook-Agent hat nicht geantwortet. Andere Programme haben vielleicht noch Zugriff.',
+    paused: 'Zu viele abgelehnte Anfragen. KeyBook fragt ein paar Minuten lang nicht mehr.',
     keyMissing: "Auf diesem Mac liegt kein Schlüssel für den Tresor.", keyWrong: "Der Schlüssel auf diesem Mac öffnet diesen Tresor nicht.", notKey: "Das ist kein Wiederherstellungsschlüssel. Er beginnt mit AGE-SECRET-KEY-1.", notThisVault: "Dieser Wiederherstellungsschlüssel öffnet diesen Tresor nicht.", notBackup: "Diese Datei ist keine KeyBook-Sicherung.",
     wrongPassword: 'Falsches Passwort.',
     currentWrong: 'Das aktuelle Passwort ist falsch.',

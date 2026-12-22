@@ -83,5 +83,6 @@ const KNOWN: Record<string, keyof Dict['errors']> = Object.fromEntries(
 export const errText = (e: unknown) => {
   const s = String(e);
   const k = KNOWN[s];
-  return k ? dict().errors[k] : s;
+  const said = k ? dict().errors[k] : s;
+  return said.charAt(0).toUpperCase() + said.slice(1); // the command line writes them in lower case
 };

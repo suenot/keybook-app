@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-22
+
+### Added
+- Settings, "How often KeyBook asks": four protection modes. Manual asks as before: the password in every session, the fingerprint for every secret. Balanced asks for the password once in 24 hours. Auto also asks for the fingerprint once in 24 hours for each secret and program. Custom takes your own periods: every time, 1, 8 or 24 hours, or until a restart. A switch to a mode that asks less often needs your fingerprint. A vault you already have stays in Manual until you choose; a new one starts in Balanced.
+- One password for all of KeyBook. The app, the `keybook` command and every agent session share one background process, `keybook agent`, that keeps the opened key in memory only. When the password was already given to one of them, the app opens with the fingerprint; "Use the password" is still there.
+
+### Changed
+- Lock (⌘L) locks every KeyBook program, not only this window: agents and commands ask again too. If the background process does not answer, the lock screen says so.
+- Settings scroll as one page. Before, each list in a low window scrolled on its own.
+- keybook-core 0.15.0.
+
 ## [0.16.1] - 2026-12-17
 
 ### Added

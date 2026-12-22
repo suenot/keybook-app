@@ -33,7 +33,7 @@ const ko: Dict = {
   },
   lock: {
     touch: '지문 센서에 손가락을 대세요.', locked: '보관함이 잠겨 있습니다.', fingerprint: '지문으로 잠금 해제',
-    checking: '암호 확인 중…', enter: 'KeyBook 암호를 입력하세요.', passwordLabel: 'KeyBook 암호', unlock: '잠금 해제',
+    checking: '암호 확인 중…', enter: 'KeyBook 암호를 입력하세요.', passwordLabel: 'KeyBook 암호', unlock: '잠금 해제', usePassword: '암호 사용',
   },
   del: {
     ask: (name) => `"${name}" 삭제할까요?`,
@@ -65,7 +65,7 @@ const ko: Dict = {
     keychain: 'macOS 키체인',
     keychainNote: 'macOS가 키를 지킵니다. 다른 앱은 먼저 허락을 받아야 합니다. KeyBook을 업데이트할 때마다 macOS가 한 번 더 묻습니다.',
     file: '암호로 잠긴 파일',
-    fileNote: 'macOS가 더 이상 묻지 않습니다. 키는 내 암호로 암호화되므로 파일만으로는 아무것도 열 수 없습니다. KeyBook을 열 때 암호를 묻습니다.',
+    fileNote: 'macOS가 더 이상 묻지 않습니다. 키는 내 암호로 암호화되므로 파일만으로는 아무것도 열 수 없습니다.',
     tooShort: (n) => `${n}자 이상 입력하세요.`,
     differ: '두 암호가 다릅니다.',
     enterCurrent: '현재 암호를 입력하세요.',
@@ -79,6 +79,19 @@ const ko: Dict = {
     moveNote: '옮길 때 키를 복사하고, 사본을 확인한 다음 이전 키를 지웁니다. 항목은 그대로입니다.',
     icons: '사이트 아이콘 보기',
     iconsNote: '각 아이콘은 해당 사이트에서 받아 오므로, 그 사이트와 네트워크가 이 Mac의 접속을 볼 수 있습니다. 로그인 정보와 암호는 절대 전송되지 않습니다. 끄면 저장된 아이콘이 삭제됩니다.',
+  },
+  protect: {
+    title: 'KeyBook이 묻는 빈도',
+    modes: {
+      manual: { name: '수동', note: '세션마다 암호, 비밀 정보마다 매번 지문.', finger: '비밀 정보마다 매번 지문.' },
+      balanced: { name: '균형', note: '하루 한 번 암호, 비밀 정보마다 매번 지문.', finger: '비밀 정보마다 매번 지문.' },
+      auto: { name: '자동', note: '하루 한 번 암호, 비밀 정보와 프로그램마다 하루 한 번 지문.', finger: '비밀 정보와 프로그램마다 하루 한 번 지문.' },
+      custom: { name: '사용자 설정', note: '암호와 지문의 주기를 직접 정합니다.', finger: '지문의 주기를 직접 정합니다.' },
+    },
+    note: '재시동하거나 잠그면(⌘L) KeyBook이 모든 프로그램에서 다시 묻습니다. 내보내기와 복구 키에는 항상 지문이 필요합니다.',
+    password: '암호', fingerprint: '지문(비밀 정보별)',
+    periods: { every: '매번', '1h': '한 시간에 한 번', '8h': '8시간에 한 번', '24h': '24시간에 한 번', restart: '재시동 후에만' },
+    confirm: '지문 센서를 사용할 수 없습니다. 암호로 확인하세요.', apply: '확인',
   },
   transfer: {
     import: '가져오기', export: '내보내기', importFrom: '가져올 곳', exportAs: '내보낼 형식',
@@ -150,6 +163,8 @@ const ko: Dict = {
     restoreVault: "보관함 복구",
   },
   errors: {
+    agentSilent: '이 창은 잠겼지만 KeyBook 에이전트가 응답하지 않았습니다. 다른 프로그램은 아직 접근할 수 있습니다.',
+    paused: '거부된 요청이 너무 많아 KeyBook이 몇 분 동안 다시 묻지 않습니다.',
     keyMissing: "이 Mac에는 보관함 키가 없습니다.", keyWrong: "이 Mac의 키로는 이 보관함을 열 수 없습니다.", notKey: "복구 키가 아닙니다. 복구 키는 AGE-SECRET-KEY-1로 시작합니다.", notThisVault: "이 복구 키로는 이 보관함을 열 수 없습니다.", notBackup: "이 파일은 KeyBook 백업이 아닙니다.",
     wrongPassword: '암호가 틀렸습니다.',
     currentWrong: '현재 암호가 틀렸습니다.',

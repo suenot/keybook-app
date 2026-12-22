@@ -33,7 +33,7 @@ const zh: Dict = {
   },
   lock: {
     touch: '请触摸指纹传感器。', locked: '保险库已锁定。', fingerprint: '用指纹解锁',
-    checking: '正在检查密码…', enter: '请输入你的 KeyBook 密码。', passwordLabel: 'KeyBook 密码', unlock: '解锁',
+    checking: '正在检查密码…', enter: '请输入你的 KeyBook 密码。', passwordLabel: 'KeyBook 密码', unlock: '解锁', usePassword: '使用密码',
   },
   del: {
     ask: (name) => `删除“${name}”？`,
@@ -65,7 +65,7 @@ const zh: Dict = {
     keychain: 'macOS 钥匙串',
     keychainNote: 'macOS 会保护密钥：其他应用必须先征得你的同意。每次 KeyBook 更新后，macOS 会再询问一次。',
     file: '用密码锁定的文件',
-    fileNote: 'macOS 不再询问。密钥用你的密码加密，单凭文件打不开任何东西。KeyBook 启动时会询问密码。',
+    fileNote: 'macOS 不再询问。密钥用你的密码加密，单凭文件打不开任何东西。',
     tooShort: (n) => `至少使用 ${n} 个字符。`,
     differ: '两次输入的密码不一致。',
     enterCurrent: '请输入当前密码。',
@@ -79,6 +79,19 @@ const zh: Dict = {
     moveNote: '移动时会先复制密钥并检查副本，再删除旧密钥。你的项目保持不变。',
     icons: '显示网站图标',
     iconsNote: '每个图标都从其所属网站下载，因此该网站和你的网络能看到这台 Mac 访问了它。登录信息和密码从不发送。关闭后会删除已保存的图标。',
+  },
+  protect: {
+    title: 'KeyBook 多久询问一次',
+    modes: {
+      manual: { name: '手动', note: '每次会话输入密码，每个机密都要指纹。', finger: '每个机密都要指纹。' },
+      balanced: { name: '平衡', note: '每天输入一次密码，每个机密都要指纹。', finger: '每个机密都要指纹。' },
+      auto: { name: '自动', note: '每天输入一次密码；每个机密、每个程序每天验证一次指纹。', finger: '每个机密、每个程序每天验证一次指纹。' },
+      custom: { name: '自定义', note: '自行设定密码和指纹的间隔。', finger: '自行设定指纹的间隔。' },
+    },
+    note: '重启或锁定（⌘L）后，KeyBook 会在所有程序中重新询问。导出和恢复密钥始终需要指纹。',
+    password: '密码', fingerprint: '指纹（按机密）',
+    periods: { every: '每次', '1h': '每小时一次', '8h': '每 8 小时一次', '24h': '每 24 小时一次', restart: '仅在重启后' },
+    confirm: '指纹传感器不可用。请用密码确认。', apply: '确认',
   },
   transfer: {
     import: '导入', export: '导出', importFrom: '导入来源', exportAs: '导出格式',
@@ -150,6 +163,8 @@ const zh: Dict = {
     restoreVault: "恢复保险库",
   },
   errors: {
+    agentSilent: '此窗口已锁定，但 KeyBook 代理没有响应。其他程序可能仍可访问。',
+    paused: '被拒绝的请求过多，KeyBook 将在几分钟内不再询问。',
     keyMissing: "这台 Mac 上没有保险库的密钥。", keyWrong: "这台 Mac 上的密钥打不开这个保险库。", notKey: "这不是恢复密钥。恢复密钥以 AGE-SECRET-KEY-1 开头。", notThisVault: "这个恢复密钥打不开这个保险库。", notBackup: "这个文件不是 KeyBook 备份。",
     wrongPassword: '密码错误。',
     currentWrong: '当前密码错误。',

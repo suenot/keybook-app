@@ -33,7 +33,7 @@ const it: Dict = {
   },
   lock: {
     touch: 'Tocca il sensore di impronte.', locked: 'La cassaforte è bloccata.', fingerprint: 'Sblocca con l’impronta',
-    checking: 'Verifica della password…', enter: 'Inserisci la password di KeyBook.', passwordLabel: 'Password di KeyBook', unlock: 'Sblocca',
+    checking: 'Verifica della password…', enter: 'Inserisci la password di KeyBook.', passwordLabel: 'Password di KeyBook', unlock: 'Sblocca', usePassword: 'Usa la password',
   },
   del: {
     ask: (name) => `Eliminare "${name}"?`,
@@ -65,7 +65,7 @@ const it: Dict = {
     keychain: 'Portachiavi di macOS',
     keychainNote: 'macOS protegge la chiave: le altre app devono prima chiederti il permesso. Dopo ogni aggiornamento di KeyBook, macOS chiede ancora una volta.',
     file: 'Un file protetto da password',
-    fileNote: 'macOS smette di chiedere. La chiave è cifrata con la tua password, quindi il file da solo non apre nulla. KeyBook chiede la password all’avvio.',
+    fileNote: 'macOS smette di chiedere. La chiave è cifrata con la tua password, quindi il file da solo non apre nulla.',
     tooShort: (n) => `Usa almeno ${n} caratteri.`,
     differ: 'Le due password non coincidono.',
     enterCurrent: 'Inserisci la password attuale.',
@@ -79,6 +79,19 @@ const it: Dict = {
     moveNote: 'Lo spostamento copia la chiave, verifica la copia e poi rimuove la vecchia. I tuoi elementi restano come sono.',
     icons: 'Mostra le icone dei siti',
     iconsNote: 'Ogni icona viene scaricata dal suo sito, quindi quel sito e la tua rete possono vedere che questo Mac lo visita. Login e password non vengono mai inviati. Disattivando l’opzione, le icone salvate vengono eliminate.',
+  },
+  protect: {
+    title: 'Quanto spesso chiede KeyBook',
+    modes: {
+      manual: { name: 'Manuale', note: 'Password a ogni sessione, impronta per ogni segreto.', finger: 'Impronta per ogni segreto.' },
+      balanced: { name: 'Bilanciato', note: 'Password una volta al giorno, impronta per ogni segreto.', finger: 'Impronta per ogni segreto.' },
+      auto: { name: 'Automatico', note: 'Password una volta al giorno, impronta una volta al giorno per ogni segreto e programma.', finger: 'Impronta una volta al giorno per ogni segreto e programma.' },
+      custom: { name: 'Personalizzato', note: 'I tuoi intervalli per la password e l’impronta.', finger: 'Il tuo intervallo per l’impronta.' },
+    },
+    note: 'Dopo un riavvio o un blocco (⌘L), KeyBook chiede di nuovo in tutti i programmi. L’esportazione e la chiave di recupero richiedono sempre l’impronta.',
+    password: 'Password', fingerprint: 'Impronta, per segreto',
+    periods: { every: 'Ogni volta', '1h': 'Una volta all’ora', '8h': 'Una volta ogni 8 ore', '24h': 'Una volta ogni 24 ore', restart: 'Solo dopo un riavvio' },
+    confirm: 'Il sensore di impronte non è disponibile. Conferma con la tua password.', apply: 'Conferma',
   },
   transfer: {
     import: 'Importa', export: 'Esporta', importFrom: 'Importa da', exportAs: 'Esporta come',
@@ -150,6 +163,8 @@ const it: Dict = {
     restoreVault: "Ripristina cassaforte",
   },
   errors: {
+    agentSilent: 'Questa finestra è bloccata, ma l’agente KeyBook non ha risposto. Altri programmi potrebbero avere ancora accesso.',
+    paused: 'Troppe richieste rifiutate. KeyBook non chiederà più per qualche minuto.',
     keyMissing: "La chiave della cassaforte non è su questo Mac.", keyWrong: "La chiave su questo Mac non apre questa cassaforte.", notKey: "Questa non è una chiave di recupero. Inizia con AGE-SECRET-KEY-1.", notThisVault: "Questa chiave di recupero non apre questa cassaforte.", notBackup: "Questo file non è un backup di KeyBook.",
     wrongPassword: 'Password errata.',
     currentWrong: 'La password attuale è errata.',

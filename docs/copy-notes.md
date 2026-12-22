@@ -208,3 +208,31 @@ Fixes found while translating:
 The owner asked for three icon buttons in one row instead of three stacked text buttons. No new words: the existing labels (nav.import, nav.export, nav.settings, with the ellipsis that says a sheet opens) became the tooltips and the accessible names, so all 12 translations still apply.
 - Meaning to keep: which button brings data in, which sends it out, which opens settings. The icons carry it: arrow down into a tray (in), arrow up out of a tray (out), gear (settings, as across macOS).
 - Rejected: a cloud with arrows (says sync, which the app does not do), a sliders icon for Settings (less familiar on the Mac than the gear), text under the icons (does not fit three in a 205 px sidebar in de or ru).
+
+## Settings: how often KeyBook asks (0.17.0, 2026-12-22)
+
+Request: the password and the fingerprint are asked far too often; give levels to choose from, like the modes of Claude Code (manual, auto).
+
+Meanings, picked:
+1. What each mode asks for, and how often: this is the whole choice, so it is the note under each name.
+2. Auto remembers per secret and per program: another secret, or another program, asks again.
+3. How to end it at once: a restart or Lock, in every program.
+4. What always asks, whatever the mode: export and the recovery key.
+Dropped: the background process (README only: the user never meets it), "24 hours from the confirmation, not extended by use" (README), signatures and program detection, "less secure" warnings (the notes state the cost by saying what is asked), a "recommended" badge (the owner of the vault decides).
+
+Section label, variants: How often to ask; Protection mode; Protection; When to ask; When KeyBook asks; Confirmations; Asking for password and fingerprint; Password and fingerprint; Security level; Ask me; How strict.
+Chosen: "How often KeyBook asks", it names what changes for the user; "protection" and "security level" make every step down sound like a mistake and do not say what happens.
+
+Mode names, variants: Manual / Strict / Always ask / Every time; Balanced / Standard / Daily / Normal; Auto / Relaxed / Easy / Remember; Custom / Own / Your own. Chosen: Manual, Balanced, Auto, Custom. Manual and Auto are the owner's words and known from Claude Code; Balanced says it sits between them.
+
+Notes, variants for Auto:
+- "Password once a day, fingerprint once a day for each secret and program." (chosen: same shape as the other notes, so the modes compare line by line)
+- "KeyBook remembers a confirmed secret for 24 hours, for the same program."
+- "Fewest questions: one password a day, one fingerprint per secret."
+Without a password (key in the Keychain) the notes name the fingerprint only, and Manual and Balanced become one row, because they differ only in the password.
+
+Note under the list, variants:
+- "After a restart or Lock (⌘L), KeyBook asks again in every program. Export and the recovery key always need the fingerprint." (chosen: meanings 3 and 4)
+- "Lock (⌘L) or restart to make KeyBook forget. Some actions always ask."
+
+Lock screen with the password already given elsewhere: the existing fingerprint screen, plus the link "Use the password" (over "Enter password instead", "Type the password", "Other way to unlock").
