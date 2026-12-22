@@ -23,6 +23,7 @@ Exchange logins, API keys, 2FA codes and secure notes, encrypted on your Mac. Th
 - **Two-factor codes built in.** Live TOTP codes with a countdown sit next to their login, or all together in one view.
 - **Agents need your fingerprint.** KeyBook ships an [MCP](https://modelcontextprotocol.io) server for Claude Code and other agents. They can look up names, but a password or a code is released only after a Touch ID confirmation that names the program and the secret.
 - **One password a day, not one per window.** In Settings you choose how often KeyBook asks, see [How often KeyBook asks](#how-often-keybook-asks).
+- **Backups that make themselves.** Turn on a folder (an external drive, Dropbox, iCloud Drive), a bucket (Cloudflare R2, Backblaze B2, Amazon S3 or another S3 storage), or both. KeyBook copies the vault there after your changes, still encrypted, see [Backups](#backups).
 - **Import from anywhere, export when you leave.** Chrome, Edge, Brave, Firefox, Safari, Yandex, 1Password, Bitwarden, LastPass, KeePass, any CSV; 2FA from the Authenticator extension, Google Authenticator and Aegis. Importing the same file twice changes nothing.
 - **A new password, made to the site's rules.** Generate, next to the password field, makes random characters, a passphrase of words, a PIN or a key. You set the length and the characters, pick the symbols the site accepts in one click (all, standard, basic `!@#$%^&*`, URL-safe `-_.~` or your own), can leave out look-alikes, and see the strength in bits.
 - **A crypto wallet phrase.** Generate, Wallet makes a 12 or 24 word recovery phrase and shows its addresses for BTC, ETH (and other EVM networks), SOL, TRX, LTC and DOGE. The phrase is stored encrypted like any password; the item shows it as numbered words, ready to write down.
@@ -41,7 +42,7 @@ Exchange logins, API keys, 2FA codes and secure notes, encrypted on your Mac. Th
  ◄───────────────  list in memory  ◄──────────  age unlocks it with the PRIVATE key  ◄── macOS Keychain
 ```
 
-A public key can lock but cannot open, so saving never needs the secret key. The private key is held by the Keychain, so a copy of the vault file on a backup drive is just noise. At setup you also get a recovery key: keep it offline.
+A public key can lock but cannot open, so saving never needs the secret key. The private key is held by the Keychain, so a copy of the vault file on a [backup](#backups) drive is just noise. At setup you also get a recovery key: keep it offline.
 
 ## How often KeyBook asks
 
@@ -74,6 +75,20 @@ Download the file for your system from the [latest release](https://github.com/s
 
 - **macOS** (Apple Silicon and Intel): open the `.dmg` and drag KeyBook to Applications. The app is signed ad hoc and not notarized, so on the first start right-click it and choose Open.
 - **Linux** (experimental): `.deb` or `.AppImage`. Needs a Secret Service (GNOME Keyring or KWallet) for the key and `fprintd` with an enrolled finger for the agent gate. Built in CI, not yet tried on a real fingerprint reader.
+
+## Backups
+
+Settings, Backup. Turn on a folder, a bucket, or both. The first one asks for your recovery key, because nothing else opens a copy; a later change asks for the fingerprint.
+
+- A copy is the vault file as it is: every item encrypted, no key inside. It goes from your Mac straight to the storage.
+- **Keep the recovery key outside KeyBook.** For a bucket keep the sign-in to the storage account (password, 2FA backup codes) outside KeyBook too. If the Mac is lost, you need both.
+- A copy is made 10 minutes after the last change, at most once an hour, and once in 5 days even without changes. All copies of the last 31 days are kept, then the newest one of each month.
+- Settings show when the last copy was made and what went wrong. After 7 days without a good copy the main window says so.
+- For Cloudflare R2: create a private bucket and an API token with "Object Read & Write" for this one bucket. The address is `https://<account>.r2.cloudflarestorage.com/<bucket>`.
+- To get the vault back on a new Mac: download a copy, then choose it on the first screen of KeyBook and enter the recovery key.
+- The AppImage has no automatic backups; "Save a backup copy…" works there too.
+
+"Save a backup copy…" makes one copy by hand. How the copies are named, checked and removed: [keybook-core](https://github.com/suenot/keybook-core#backups).
 
 ## Build and run
 

@@ -1,5 +1,5 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
-import { api, blankEntry, type Entry, type KeyStore, type Policy } from './api';
+import { api, blankEntry, type BackupPlace, type BackupReports, type Entry, type KeyStore, type Policy } from './api';
 import { Transfer, type Format, type Source } from './Transfer';
 import { Generator } from './Generator';
 import { MIN, Settings, checkNew } from './Settings';
@@ -52,6 +52,8 @@ export default function App() {
   const [settings, setSettings] = createSignal(false);
   const [keyStore, setKeyStore] = createSignal<KeyStore | null>(null);
   const [policy, setPolicy] = createSignal<Policy | null>(null);
+  /** The automatic backups; null where there are none. */
+  const [backups, setBackups] = createSignal<BackupReports | null>(null);
   const [codes, setCodes] = createSignal<Record<string, LiveCode>>({});
   const [now, setNow] = createSignal(Date.now());
   let toastTimer: number | undefined;
@@ -183,9 +185,53 @@ export default function App() {
     await askStatus().catch(() => null); // else the last known one
   };
 
+  /** Copies are made in the background, so how they went is asked again from time to time. */
+  const lookAtBackups = async () => {
+    if (initialized() && !locked()) setBackups(await api.backups().catch(() => backups()));
+  };
+  createEffect(() => { if (initialized() && !locked()) void lookAtBackups(); });
+  const backupTimer = window.setInterval(() => void lookAtBackups(), 60_000);
+  onCleanup(() => clearInterval(backupTimer));
+  /** The place that has waited longest for a good copy, once that is a problem. */
+  const lateBackup = createMemo(() => {
+    const b = backups();
+    const late = [{ name: t().backups.folder, r: b?.folder }, { name: t().backups.bucket, r: b?.bucket }]
+      .flatMap(({ name, r }) => (r?.late && r.ok_us ? [{ name, days: Math.floor((now() * 1000 - r.ok_us) / 86_400e6) }] : []));
+    return late.sort((x, y) => y.days - x.days)[0];
+  });
+
+  const setBackup = async (place: BackupPlace, recovery?: string, password?: string) => {
+    const bucket = 'bucket' in place && place.bucket;
+    const on = 'folder' in place ? place.folder : place.bucket;
+    setBusy(true);
+    try {
+      const change = api.setBackup(place, recovery, password);
+      setBackups(await (on ? atLeast(change) : change));
+      say(on ? t().backups.done : t().backups.offDone);
+      if (bucket) await reload(); // its key is a new login
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const backUpNow = async () => {
+    setBusy(true);
+    try {
+      const b = await atLeast(api.backUpNow());
+      setBackups(b);
+      if (!b?.folder?.error && !b?.bucket?.error) say(t().backups.upToDate);
+      return null;
+    } catch (e) {
+      return errText(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   // Another program may have been given the password, or locked KeyBook, while this window waited.
   const onFocus = () => {
     if (initialized() && locked() && !unlocking()) void askStatus().catch(() => null);
+    void lookAtBackups();
   };
   window.addEventListener('focus', onFocus);
   onCleanup(() => window.removeEventListener('focus', onFocus));
@@ -305,6 +351,7 @@ export default function App() {
 
   const openSettings = async () => {
     setSettings(true);
+    void lookAtBackups();
     try {
       const [store, asks] = await Promise.all([api.keyStore(), api.protection()]);
       setKeyStore(store);
@@ -501,6 +548,14 @@ export default function App() {
                 </For>
               </Show>
             </nav>
+            <Show when={lateBackup()}>
+              {(late) => (
+                <button class="side-late" disabled={busy()} onClick={() => void openSettings().then(() => document.getElementById('backups')?.scrollIntoView())}>
+                  <span>{t().backups.late(late().days)}</span>
+                  <span>{late().name}</span>
+                </button>
+              )}
+            </Show>
             <div class="side-foot">
               <IconButton title={t().nav.import} disabled={busy()} onClick={() => setTransfer('import')}><ImportIcon /></IconButton>
               <IconButton title={t().nav.export} disabled={busy()} onClick={() => setTransfer('export')}><ExportIcon /></IconButton>
@@ -561,7 +616,7 @@ export default function App() {
         {(m) => <Transfer mode={m()} busy={busy()} onImport={doImport} onExport={doExport} onClose={() => setTransfer(null)} />}
       </Show>
       <Show when={settings()}>
-        <Settings store={keyStore()} policy={policy()} busy={busy()} onProtect={protect} onMove={moveKey} onChangePassword={changeKeyPassword} onBackup={backup} onShowKey={showKey} onCopyKey={(k) => copy(k, t().welcome.recoveryKey)} onClose={() => setSettings(false)} />
+        <Settings store={keyStore()} policy={policy()} backups={backups()} busy={busy()} onProtect={protect} onSetBackup={setBackup} onBackUpNow={backUpNow} onMove={moveKey} onChangePassword={changeKeyPassword} onBackup={backup} onShowKey={showKey} onCopyKey={(k) => copy(k, t().welcome.recoveryKey)} onClose={() => setSettings(false)} />
       </Show>
       <Show when={toast()}><div class="toast">{toast()}</div></Show>
       </Show>

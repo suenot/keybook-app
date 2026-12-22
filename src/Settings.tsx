@@ -1,14 +1,13 @@
 import { For, Show, createSignal } from 'solid-js';
-import type { KeyStore, Policy } from './api';
+import type { BackupPlace, BackupReports, KeyStore, Policy } from './api';
+import { Backups } from './Backups';
 import { iconsOn, setIconsOn } from './icons';
 import { LANGS, flagUrl, lang, setLang, t, type Lang } from './i18n';
+import { tilde } from './path';
 import { Protection } from './Protection';
 import { Input, Select, Switch } from './ui';
 
 type Kind = KeyStore['kind'];
-
-/** "/Users/name/..." as "~/...", the way people read their own paths. */
-const tilde = (p: string) => p.replace(/^\/(Users|home)\/[^/]+\//, '~/');
 
 /** Shortest password for the key file; keybook-core identity::MIN_PASSWORD checks it again. */
 export const MIN = 12;
@@ -25,11 +24,16 @@ export function Settings(p: {
   store: KeyStore | null;
   /** How often KeyBook asks; null while it loads and where it cannot be chosen. */
   policy: Policy | null;
+  /** The automatic backups; null while they load and where there are none. */
+  backups: BackupReports | null;
   busy: boolean;
   onProtect: (policy: Policy, password?: string) => Promise<void>;
   /** Resolves null when done, else the error to show. */
   onMove: (to: Kind, password?: string) => Promise<string | null>;
   onChangePassword: (current: string, next: string) => Promise<string | null>;
+  onSetBackup: (place: BackupPlace, recovery?: string, password?: string) => Promise<void>;
+  /** Copies the vault to the places that are on; null when done, else the error. */
+  onBackUpNow: () => Promise<string | null>;
   /** Saves a backup copy; null when done or cancelled, else the error. */
   onBackup: () => Promise<string | null>;
   /** The recovery key after the fingerprint, or the error. */
@@ -52,10 +56,10 @@ export function Settings(p: {
   const [rk, setRk] = createSignal('');
   const [saving, setSaving] = createSignal(false);
   const [bErr, setBErr] = createSignal('');
-  const backup = async () => {
+  const backup = async (make: () => Promise<string | null>) => {
     setBErr('');
     setSaving(true);
-    const e = await p.onBackup();
+    const e = await make();
     setSaving(false);
     if (e) setBErr(e);
   };
@@ -179,10 +183,16 @@ export function Settings(p: {
               {t().settings.moveNote}
             </Show>
           </div>
-          <div class="sheet-sec">
+          <div class="sheet-sec" id="backups">
             <div class="sheet-sub flat">{t().settings.backup}</div>
+            <Show when={p.backups}>
+              {(reports) => <Backups reports={reports()} busy={p.busy || saving()} onChange={p.onSetBackup} />}
+            </Show>
             <div class="sheet-acts">
-              <button class="mini" disabled={p.busy || saving()} onClick={backup}>{t().settings.backupSave}</button>
+              <Show when={p.backups?.folder || p.backups?.bucket}>
+                <button class="mini" disabled={p.busy || saving()} onClick={() => void backup(p.onBackUpNow)}>{t().backups.now}</button>
+              </Show>
+              <button class="mini" disabled={p.busy || saving()} onClick={() => void backup(p.onBackup)}>{t().settings.backupSave}</button>
               <Show when={!rk()} fallback={<button class="mini" onClick={() => setRk('')}>{t().common.hide}</button>}>
                 <button class="mini" disabled={p.busy || saving()} onClick={showKey}>{t().settings.showKey}</button>
               </Show>
