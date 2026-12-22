@@ -1,5 +1,5 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
-import { api, blankEntry, type Entry, type KeyStore } from './api';
+import { api, blankEntry, type Entry, type KeyStore, type Policy } from './api';
 import { Transfer, type Format, type Source } from './Transfer';
 import { Generator } from './Generator';
 import { MIN, Settings, checkNew } from './Settings';
@@ -35,6 +35,8 @@ export default function App() {
   const [lockMsg, setLockMsg] = createSignal('');
   const [unlocking, setUnlocking] = createSignal(false);
   const [needsPassword, setNeedsPassword] = createSignal(false);
+  /** The password was given to another KeyBook program already, so here the fingerprint is enough. */
+  const [agentOpen, setAgentOpen] = createSignal(false);
   /** The key store has no key for this vault, or a key that does not open it: ask for the recovery key. */
   const [trouble, setTrouble] = createSignal<'' | 'missing' | 'wrong'>('');
   const [version, setVersion] = createSignal('');
@@ -49,6 +51,7 @@ export default function App() {
   const [transfer, setTransfer] = createSignal<'import' | 'export' | null>(null);
   const [settings, setSettings] = createSignal(false);
   const [keyStore, setKeyStore] = createSignal<KeyStore | null>(null);
+  const [policy, setPolicy] = createSignal<Policy | null>(null);
   const [codes, setCodes] = createSignal<Record<string, LiveCode>>({});
   const [now, setNow] = createSignal(Date.now());
   let toastTimer: number | undefined;
@@ -60,18 +63,19 @@ export default function App() {
   let savedAt = 0;
   let undoTimer: number | undefined;
 
-  const say = (m: string) => {
-    setToast(m);
+  /** A warning goes on its own line and stays long enough to be read. */
+  const say = (m: string, warning?: string | null) => {
+    setToast(warning ? m + '\n' + errText(warning) : m);
     clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => setToast(''), 3500);
+    toastTimer = window.setTimeout(() => setToast(''), warning ? 12_000 : 3500);
   };
 
   const reload = async () => setEntries(await api.list());
   // site icons for new hosts, a few at a time; nothing is asked while icons are off
   createEffect(() => want(entries()));
 
-  // The vault key is not touched until the fingerprint is confirmed (key in the Keychain) or the
-  // password is given (key in a file locked with a password).
+  // The vault key is not touched until the fingerprint is confirmed (key in the Keychain, or already
+  // opened by another KeyBook program) or the password is given (key in a file locked with a password).
   /** True when the error says the key is missing or wrong; the lock screen then asks for the recovery key. */
   const keyTrouble = (e: unknown) => {
     const s = String(e);
@@ -88,7 +92,9 @@ export default function App() {
       await reload();
       setLocked(false);
     } catch (e) {
-      if (!keyTrouble(e)) setLockMsg(errText(e));
+      // KeyBook was locked elsewhere in the meantime: the password field says what to do.
+      if (needsPassword() && String(e) === en.errors.needsPassword) setAgentOpen(false);
+      else if (!keyTrouble(e)) setLockMsg(errText(e));
     }
     setUnlocking(false);
   };
@@ -113,13 +119,13 @@ export default function App() {
   const restoreAccess = async (key: string, password?: string) => {
     setUnlocking(true);
     try {
-      await atLeast(api.restoreKey(key, password ? 'file' : 'keychain', password));
+      const { warning } = await atLeast(api.restoreKey(key, password ? 'file' : 'keychain', password));
       setNeedsPassword(!!password);
       await reload();
       setTrouble('');
       setLockMsg('');
       setLocked(false);
-      say(t().toast.restored);
+      say(t().toast.restored, warning);
       return null;
     } catch (e) {
       return errText(e);
@@ -146,14 +152,17 @@ export default function App() {
     }
   };
 
-  /** Locks KeyBook again: the items leave the window and the key is forgotten until the next unlock. */
+  /** What the lock screen asks for: the fingerprint or the password. */
+  const askStatus = async () => {
+    const s = await api.status();
+    setNeedsPassword(s.password);
+    setAgentOpen(s.open);
+    return s;
+  };
+
+  /** Locks KeyBook again, in every program: the items leave this window at once and the key is
+   *  forgotten until the next unlock. */
   const lockNow = async () => {
-    try {
-      await api.lock();
-    } catch (e) {
-      say(errText(e));
-      return;
-    }
     setSettings(false);
     setTransfer(null);
     setAsking(null);
@@ -161,15 +170,25 @@ export default function App() {
     setSelId(null);
     setEntries([]);
     setCodes({});
-    setLockMsg('');
     setTrouble('');
+    let msg = '';
     try {
-      setNeedsPassword((await api.status()).password);
-    } catch {
-      /* keep the last known mode */
+      await api.lock();
+    } catch (e) {
+      msg = errText(e);
     }
+    setLockMsg(msg);
+    setAgentOpen(false);
     setLocked(true);
+    await askStatus().catch(() => null); // else the last known one
   };
+
+  // Another program may have been given the password, or locked KeyBook, while this window waited.
+  const onFocus = () => {
+    if (initialized() && locked() && !unlocking()) void askStatus().catch(() => null);
+  };
+  window.addEventListener('focus', onFocus);
+  onCleanup(() => window.removeEventListener('focus', onFocus));
 
   const backup = async () => {
     const path = await api.pickSave(await api.backupName());
@@ -196,13 +215,12 @@ export default function App() {
 
   onMount(async () => {
     try {
-      const s = await api.status();
+      const s = await askStatus();
       setVersion(s.version);
       setInitialized(s.initialized);
       setLocked(s.initialized);
-      setNeedsPassword(s.password);
       setReady(true);
-      if (s.initialized && !s.password) {
+      if (s.initialized && (!s.password || s.open)) {
         await unlock();
         // The unlocked key file of 0.10.0: Settings asks for a password right away.
         if (s.plain_file && !locked()) openSettings();
@@ -288,10 +306,16 @@ export default function App() {
   const openSettings = async () => {
     setSettings(true);
     try {
-      setKeyStore(await api.keyStore());
+      const [store, asks] = await Promise.all([api.keyStore(), api.protection()]);
+      setKeyStore(store);
+      setPolicy(asks);
     } catch (e) {
       say(errText(e));
     }
+  };
+
+  const protect = async (next: Policy, password?: string) => {
+    setPolicy(await api.setProtection(next, password));
   };
 
   // Cmd+, opens Settings, as in every Mac app, once the vault is open.
@@ -317,9 +341,10 @@ export default function App() {
   const moveKey = async (to: KeyStore['kind'], password?: string) => {
     setBusy(true);
     try {
-      setKeyStore(await atLeast(api.moveKey(to, password)));
+      const { done, warning } = await atLeast(api.moveKey(to, password));
+      setKeyStore(done);
       setNeedsPassword(to === 'file');
-      say(to === 'file' ? t().toast.keyInFile : t().toast.keyInKeychain);
+      say(to === 'file' ? t().toast.keyInFile : t().toast.keyInKeychain, warning);
       setBusy(false);
       return null;
     } catch (e) {
@@ -333,8 +358,8 @@ export default function App() {
   const changeKeyPassword = async (current: string, next: string) => {
     setBusy(true);
     try {
-      await atLeast(api.changeKeyPassword(current, next));
-      say(t().toast.passwordChanged);
+      const { warning } = await atLeast(api.changeKeyPassword(current, next));
+      say(t().toast.passwordChanged, warning);
       setBusy(false);
       return null;
     } catch (e) {
@@ -455,7 +480,7 @@ export default function App() {
 
   return (
     <Show when={ready()} fallback={<div class="boot" />}>
-      <Show when={!(initialized() && locked() && !recovery())} fallback={<Locked version={version()} busy={unlocking()} msg={lockMsg()} password={needsPassword()} trouble={trouble()} onUnlock={unlock} onPassword={unlockWithPassword} onRestore={restoreAccess} onBack={() => setTrouble('')} />}>
+      <Show when={!(initialized() && locked() && !recovery())} fallback={<Locked version={version()} busy={unlocking()} msg={lockMsg()} password={needsPassword()} open={agentOpen()} trouble={trouble()} onUnlock={unlock} onPassword={unlockWithPassword} onRestore={restoreAccess} onBack={() => setTrouble('')} />}>
       <Show when={initialized() && !recovery()} fallback={<Welcome created={!!recovery()} recovery={recovery()} busy={busy()} onCreate={createVault} onRestore={restoreVault} onDone={() => { setRecovery(null); reload(); }} onCopy={(v) => copy(v, t().welcome.recoveryKey)} />}>
         <div class="app">
           <aside class="side">
@@ -536,7 +561,7 @@ export default function App() {
         {(m) => <Transfer mode={m()} busy={busy()} onImport={doImport} onExport={doExport} onClose={() => setTransfer(null)} />}
       </Show>
       <Show when={settings()}>
-        <Settings store={keyStore()} busy={busy()} onMove={moveKey} onChangePassword={changeKeyPassword} onBackup={backup} onShowKey={showKey} onCopyKey={(k) => copy(k, t().welcome.recoveryKey)} onClose={() => setSettings(false)} />
+        <Settings store={keyStore()} policy={policy()} busy={busy()} onProtect={protect} onMove={moveKey} onChangePassword={changeKeyPassword} onBackup={backup} onShowKey={showKey} onCopyKey={(k) => copy(k, t().welcome.recoveryKey)} onClose={() => setSettings(false)} />
       </Show>
       <Show when={toast()}><div class="toast">{toast()}</div></Show>
       </Show>
@@ -548,7 +573,10 @@ function Locked(p: {
   version: string;
   busy: boolean;
   msg: string;
+  /** The key is in a file locked with a password. */
   password: boolean;
+  /** That password was given to another KeyBook program already: the fingerprint is enough. */
+  open: boolean;
   trouble: '' | 'missing' | 'wrong';
   onUnlock: () => void;
   onPassword: (pw: string) => Promise<boolean>;
@@ -558,6 +586,10 @@ function Locked(p: {
   const [pw, setPw] = createSignal('');
   /** The user asked for the recovery form ("Forgot the password?", "Use the recovery key"). */
   const [asked, setAsked] = createSignal(false);
+  /** The user prefers to type the password ("Use the password"). */
+  const [typing, setTyping] = createSignal(false);
+  /** A password that is being typed stays on screen whatever happens in other programs. */
+  const finger = () => !p.password || (p.open && !typing() && !pw());
   const intro = () =>
     p.trouble === 'missing' ? t().recover.missing : p.trouble === 'wrong' ? t().recover.wrong : p.password ? t().recover.intro : t().recover.introKeychain;
   const submit = async (e: SubmitEvent) => {
@@ -588,7 +620,7 @@ function Locked(p: {
           }
         >
           <Show
-            when={p.password}
+            when={!finger()}
             fallback={
               <>
                 <p>{p.busy ? t().lock.touch : t().lock.locked}</p>
@@ -604,7 +636,12 @@ function Locked(p: {
               <button type="submit" class="primary wide" disabled={p.busy || !pw()}>{t().lock.unlock}</button>
             </form>
           </Show>
-          <button class="wlink" disabled={p.busy} onClick={() => setAsked(true)}>{p.password ? t().recover.forgot : t().recover.useKey}</button>
+          <Show
+            when={p.password && finger()}
+            fallback={<button class="wlink" disabled={p.busy} onClick={() => setAsked(true)}>{p.password ? t().recover.forgot : t().recover.useKey}</button>}
+          >
+            <button class="wlink" disabled={p.busy} onClick={() => setTyping(true)}>{t().lock.usePassword}</button>
+          </Show>
         </Show>
         <Show when={p.version}><span class="ver">v{p.version}</span></Show>
       </div>

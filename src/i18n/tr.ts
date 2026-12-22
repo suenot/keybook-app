@@ -33,7 +33,7 @@ const tr: Dict = {
   },
   lock: {
     touch: 'Parmak izi sensörüne dokunun.', locked: 'Kasa kilitli.', fingerprint: 'Parmak iziyle aç',
-    checking: 'Parola denetleniyor…', enter: 'KeyBook parolanızı girin.', passwordLabel: 'KeyBook parolası', unlock: 'Kilidi aç',
+    checking: 'Parola denetleniyor…', enter: 'KeyBook parolanızı girin.', passwordLabel: 'KeyBook parolası', unlock: 'Kilidi aç', usePassword: 'Parolayı kullan',
   },
   del: {
     ask: (name) => `"${name}" silinsin mi?`,
@@ -65,7 +65,7 @@ const tr: Dict = {
     keychain: 'macOS Anahtar Zinciri',
     keychainNote: 'macOS anahtarı korur: diğer uygulamalar önce sizden izin ister. Her KeyBook güncellemesinden sonra macOS bir kez daha sorar.',
     file: 'Parolayla kilitli bir dosya',
-    fileNote: 'macOS artık sormaz. Anahtar parolanızla şifrelenir, yani dosya tek başına hiçbir şey açmaz. KeyBook açılırken parolayı sorar.',
+    fileNote: 'macOS artık sormaz. Anahtar parolanızla şifrelenir, yani dosya tek başına hiçbir şey açmaz.',
     tooShort: (n) => `En az ${n} karakter kullanın.`,
     differ: 'İki parola aynı değil.',
     enterCurrent: 'Geçerli parolayı girin.',
@@ -79,6 +79,19 @@ const tr: Dict = {
     moveNote: 'Taşıma anahtarı kopyalar, kopyayı denetler, sonra eskisini kaldırır. Öğeleriniz olduğu gibi kalır.',
     icons: 'Site simgelerini göster',
     iconsNote: 'Her simge kendi sitesinden indirilir, bu yüzden o site ve ağınız bu Mac’in siteyi ziyaret ettiğini görebilir. Hesap bilgileri ve parolalar asla gönderilmez. Kapatınca kayıtlı simgeler silinir.',
+  },
+  protect: {
+    title: 'KeyBook ne sıklıkla sorsun',
+    modes: {
+      manual: { name: 'Elle', note: 'Her oturumda parola, her gizli bilgi için parmak izi.', finger: 'Her gizli bilgi için parmak izi.' },
+      balanced: { name: 'Dengeli', note: 'Günde bir kez parola, her gizli bilgi için parmak izi.', finger: 'Her gizli bilgi için parmak izi.' },
+      auto: { name: 'Otomatik', note: 'Günde bir kez parola; her gizli bilgi ve program için günde bir kez parmak izi.', finger: 'Her gizli bilgi ve program için günde bir kez parmak izi.' },
+      custom: { name: 'Özel', note: 'Parola ve parmak izi için kendi süreleriniz.', finger: 'Parmak izi için kendi süreniz.' },
+    },
+    note: 'Yeniden başlatmadan veya kilitlemeden (⌘L) sonra KeyBook tüm programlarda yeniden sorar. Dışa aktarma ve kurtarma anahtarı her zaman parmak izi ister.',
+    password: 'Parola', fingerprint: 'Parmak izi, her gizli bilgi',
+    periods: { every: 'Her seferinde', '1h': 'Saatte bir', '8h': '8 saatte bir', '24h': '24 saatte bir', restart: 'Yalnızca yeniden başlatınca' },
+    confirm: 'Parmak izi sensörü kullanılamıyor. Parolanızla onaylayın.', apply: 'Onayla',
   },
   transfer: {
     import: 'İçe aktar', export: 'Dışa aktar', importFrom: 'İçe aktarma kaynağı', exportAs: 'Dışa aktarma biçimi',
@@ -150,6 +163,9 @@ const tr: Dict = {
     restoreVault: "Kasayı geri yükle",
   },
   errors: {
+    agentSilent: 'Bu pencere kilitli, ancak KeyBook aracısı yanıt vermedi. Diğer programların erişimi sürüyor olabilir.',
+    othersOpen: 'KeyBook aracısı yanıt vermedi. Diğer programların erişimi sürüyor olabilir.',
+    paused: 'Çok fazla istek reddedildi. KeyBook birkaç dakika boyunca yeniden sormayacak.',
     keyMissing: "Kasanın anahtarı bu Mac’te yok.", keyWrong: "Bu Mac’teki anahtar bu kasayı açmıyor.", notKey: "Bu bir kurtarma anahtarı değil. AGE-SECRET-KEY-1 ile başlar.", notThisVault: "Bu kurtarma anahtarı bu kasayı açmıyor.", notBackup: "Bu dosya bir KeyBook yedeği değil.",
     wrongPassword: 'Parola yanlış.',
     currentWrong: 'Geçerli parola yanlış.',

@@ -33,7 +33,7 @@ const es: Dict = {
   },
   lock: {
     touch: 'Toca el sensor de huellas.', locked: 'La bóveda está bloqueada.', fingerprint: 'Desbloquear con huella',
-    checking: 'Comprobando la contraseña…', enter: 'Introduce tu contraseña de KeyBook.', passwordLabel: 'Contraseña de KeyBook', unlock: 'Desbloquear',
+    checking: 'Comprobando la contraseña…', enter: 'Introduce tu contraseña de KeyBook.', passwordLabel: 'Contraseña de KeyBook', unlock: 'Desbloquear', usePassword: 'Usar la contraseña',
   },
   del: {
     ask: (name) => `¿Eliminar "${name}"?`,
@@ -65,7 +65,7 @@ const es: Dict = {
     keychain: 'Llavero de macOS',
     keychainNote: 'macOS protege la clave: otras apps tienen que pedirte permiso primero. Tras cada actualización de KeyBook, macOS vuelve a preguntar una vez.',
     file: 'Un archivo protegido con contraseña',
-    fileNote: 'macOS deja de preguntar. La clave está cifrada con tu contraseña, así que el archivo por sí solo no abre nada. KeyBook pide la contraseña al abrirse.',
+    fileNote: 'macOS deja de preguntar. La clave está cifrada con tu contraseña, así que el archivo por sí solo no abre nada.',
     tooShort: (n) => `Usa al menos ${n} caracteres.`,
     differ: 'Las dos contraseñas no coinciden.',
     enterCurrent: 'Introduce la contraseña actual.',
@@ -79,6 +79,19 @@ const es: Dict = {
     moveNote: 'Al mover, la clave se copia, se comprueba la copia y después se borra la antigua. Tus elementos no cambian.',
     icons: 'Mostrar iconos de sitios',
     iconsNote: 'Cada icono se descarga de su propio sitio, así que ese sitio y tu red pueden ver que este Mac lo visita. Los usuarios y contraseñas nunca se envían. Al desactivarlo se borran los iconos guardados.',
+  },
+  protect: {
+    title: 'Con qué frecuencia pregunta KeyBook',
+    modes: {
+      manual: { name: 'Manual', note: 'Contraseña en cada sesión, huella para cada secreto.', finger: 'Huella para cada secreto.' },
+      balanced: { name: 'Equilibrado', note: 'Contraseña una vez al día, huella para cada secreto.', finger: 'Huella para cada secreto.' },
+      auto: { name: 'Automático', note: 'Contraseña una vez al día, huella una vez al día por cada secreto y programa.', finger: 'Huella una vez al día por cada secreto y programa.' },
+      custom: { name: 'Personalizado', note: 'Tus propios plazos para la contraseña y la huella.', finger: 'Tu propio plazo para la huella.' },
+    },
+    note: 'Tras un reinicio o un bloqueo (⌘L), KeyBook vuelve a preguntar en todos los programas. La exportación y la clave de recuperación siempre piden la huella.',
+    password: 'Contraseña', fingerprint: 'Huella, por secreto',
+    periods: { every: 'Cada vez', '1h': 'Una vez por hora', '8h': 'Una vez cada 8 horas', '24h': 'Una vez cada 24 horas', restart: 'Solo tras un reinicio' },
+    confirm: 'El sensor de huellas no está disponible. Confirma con tu contraseña.', apply: 'Confirmar',
   },
   transfer: {
     import: 'Importar', export: 'Exportar', importFrom: 'Importar desde', exportAs: 'Exportar como',
@@ -150,6 +163,9 @@ const es: Dict = {
     restoreVault: "Restaurar bóveda",
   },
   errors: {
+    agentSilent: 'Esta ventana está bloqueada, pero el agente de KeyBook no respondió. Puede que otros programas aún tengan acceso.',
+    othersOpen: 'El agente de KeyBook no respondió. Puede que otros programas aún tengan acceso.',
+    paused: 'Demasiadas solicitudes rechazadas. KeyBook no volverá a preguntar durante unos minutos.',
     keyMissing: "La clave de la bóveda no está en este Mac.", keyWrong: "La clave de este Mac no abre esta bóveda.", notKey: "Esto no es una clave de recuperación. Empieza por AGE-SECRET-KEY-1.", notThisVault: "Esta clave de recuperación no abre esta bóveda.", notBackup: "Este archivo no es una copia de KeyBook.",
     wrongPassword: 'Contraseña incorrecta.',
     currentWrong: 'La contraseña actual es incorrecta.',

@@ -33,7 +33,7 @@ const pt: Dict = {
   },
   lock: {
     touch: 'Toque no sensor de digital.', locked: 'O cofre está bloqueado.', fingerprint: 'Desbloquear com a digital',
-    checking: 'Verificando a senha…', enter: 'Digite sua senha do KeyBook.', passwordLabel: 'Senha do KeyBook', unlock: 'Desbloquear',
+    checking: 'Verificando a senha…', enter: 'Digite sua senha do KeyBook.', passwordLabel: 'Senha do KeyBook', unlock: 'Desbloquear', usePassword: 'Usar a senha',
   },
   del: {
     ask: (name) => `Apagar "${name}"?`,
@@ -65,7 +65,7 @@ const pt: Dict = {
     keychain: 'Acesso às Chaves do macOS',
     keychainNote: 'O macOS protege a chave: outros apps precisam pedir sua permissão antes. Depois de cada atualização do KeyBook, o macOS pergunta mais uma vez.',
     file: 'Um arquivo protegido por senha',
-    fileNote: 'O macOS para de perguntar. A chave é criptografada com sua senha, então o arquivo sozinho não abre nada. O KeyBook pede a senha ao abrir.',
+    fileNote: 'O macOS para de perguntar. A chave é criptografada com sua senha, então o arquivo sozinho não abre nada.',
     tooShort: (n) => `Use pelo menos ${n} caracteres.`,
     differ: 'As duas senhas são diferentes.',
     enterCurrent: 'Digite a senha atual.',
@@ -79,6 +79,19 @@ const pt: Dict = {
     moveNote: 'Ao mover, a chave é copiada, a cópia é verificada e só então a antiga é removida. Seus itens continuam iguais.',
     icons: 'Mostrar ícones dos sites',
     iconsNote: 'Cada ícone é baixado do próprio site, então esse site e sua rede podem ver que este Mac o visitou. Logins e senhas nunca são enviados. Ao desativar, os ícones salvos são apagados.',
+  },
+  protect: {
+    title: 'Com que frequência o KeyBook pergunta',
+    modes: {
+      manual: { name: 'Manual', note: 'Senha em cada sessão, digital para cada segredo.', finger: 'Digital para cada segredo.' },
+      balanced: { name: 'Equilibrado', note: 'Senha uma vez por dia, digital para cada segredo.', finger: 'Digital para cada segredo.' },
+      auto: { name: 'Automático', note: 'Senha uma vez por dia, digital uma vez por dia para cada segredo e programa.', finger: 'Digital uma vez por dia para cada segredo e programa.' },
+      custom: { name: 'Personalizado', note: 'Seus próprios prazos para a senha e a digital.', finger: 'Seu próprio prazo para a digital.' },
+    },
+    note: 'Depois de reiniciar ou bloquear (⌘L), o KeyBook pergunta de novo em todos os programas. A exportação e a chave de recuperação sempre exigem a digital.',
+    password: 'Senha', fingerprint: 'Digital, por segredo',
+    periods: { every: 'Toda vez', '1h': 'Uma vez por hora', '8h': 'Uma vez a cada 8 horas', '24h': 'Uma vez a cada 24 horas', restart: 'Só depois de reiniciar' },
+    confirm: 'O sensor de digital não está disponível. Confirme com sua senha.', apply: 'Confirmar',
   },
   transfer: {
     import: 'Importar', export: 'Exportar', importFrom: 'Importar de', exportAs: 'Exportar como',
@@ -150,6 +163,9 @@ const pt: Dict = {
     restoreVault: "Restaurar cofre",
   },
   errors: {
+    agentSilent: 'Esta janela está bloqueada, mas o agente do KeyBook não respondeu. Outros programas ainda podem ter acesso.',
+    othersOpen: 'O agente do KeyBook não respondeu. Outros programas ainda podem ter acesso.',
+    paused: 'Muitos pedidos recusados. O KeyBook não vai perguntar de novo por alguns minutos.',
     keyMissing: "A chave do cofre não está neste Mac.", keyWrong: "A chave deste Mac não abre este cofre.", notKey: "Isto não é uma chave de recuperação. Ela começa com AGE-SECRET-KEY-1.", notThisVault: "Esta chave de recuperação não abre este cofre.", notBackup: "Este arquivo não é um backup do KeyBook.",
     wrongPassword: 'Senha incorreta.',
     currentWrong: 'A senha atual está incorreta.',

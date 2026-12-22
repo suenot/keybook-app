@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "KeyBook",
-  "version": "0.16.1",
   "identifier": "cc.marketmaker.keybook",
   "build": {
     "beforeDevCommand": "bun run dev",
