@@ -65,6 +65,21 @@ export interface KeyStore { kind: 'keychain' | 'file'; path: string | null; file
 export interface Restored { store: KeyStore; kept: string[] }
 /** A finished change of the vault key. The warning says that other KeyBook programs could not be locked. */
 export interface KeyChanged<T> { done: T; warning: string | null }
+/** How the automatic backups to one place go (keybook-core backup::Report). ok_us is the last good copy. */
+export interface BackupReport {
+  /** The folder, or the address of the bucket. */
+  place: string;
+  ok_us: number;
+  error: string | null;
+  warning: string | null;
+  /** No good copy for 7 days. */
+  late: boolean;
+  /** The vault changed since the last copy. */
+  waiting: boolean;
+}
+export interface BackupReports { folder: BackupReport | null; bucket: BackupReport | null }
+/** A place to turn on, or null to turn it off. The access key goes into the vault as a login called name. */
+export type BackupPlace = { folder: string | null } | { bucket: { address: string; key_id: string; secret: string; name: string } | null };
 export interface ImportReport { source: string; rows: number; imported: number; merged_2fa: number; duplicates: number; already_in_vault: number; skipped: number }
 
 export const api = {
@@ -75,6 +90,13 @@ export const api = {
   protection: () => invoke<Policy | null>('protection'),
   /** Returns what is in force now. The password only after "KeyBook needs your password". */
   setProtection: (policy: Policy, password?: string) => invoke<Policy | null>('set_protection', { policy, password: password ?? null }),
+  /** null where there are no automatic backups (an AppImage has no agent). */
+  backups: () => invoke<BackupReports | null>('backups'),
+  /** The first place needs the recovery key; the password only after "KeyBook needs your password". */
+  setBackup: (place: BackupPlace, recovery?: string, password?: string) =>
+    invoke<BackupReports | null>('set_backup', { place, recovery: recovery ?? null, password: password ?? null }),
+  /** Resolves also when a copy failed: the report of that place has the error. */
+  backUpNow: () => invoke<BackupReports | null>('back_up_now'),
   init: () => invoke<string>('vault_init'),
   recoveryKey: () => invoke<string>('recovery_key'),
   lock: () => invoke<void>('lock'),
@@ -102,6 +124,10 @@ export const api = {
   },
   pickBackup: async () => {
     const p = await open({ multiple: false, filters: [{ name: 'KeyBook', extensions: ['toml'] }] });
+    return typeof p === 'string' ? p : null;
+  },
+  pickFolder: async () => {
+    const p = await open({ directory: true, multiple: false });
     return typeof p === 'string' ? p : null;
   },
   pickSave: async (name: string) => {

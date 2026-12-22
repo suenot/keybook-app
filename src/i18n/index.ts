@@ -79,10 +79,24 @@ const KNOWN: Record<string, keyof Dict['errors']> = Object.fromEntries(
   (Object.keys(en.errors) as (keyof Dict['errors'])[]).map((k) => [en.errors[k], k]),
 );
 
+// the known messages with parts that change, as patterns: "no answer from {}: {}"
+const SHAPES = Object.entries(KNOWN).filter(([s]) => s.includes('{}')).map(([s, k]) => {
+  const fixed = s.split('{}').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return { k, like: new RegExp(`^${fixed.join('(.+?)')}$`, 's') };
+});
+
 /** An error from the backend in the current language when it is a known one, else as it came. */
 export const errText = (e: unknown) => {
   const s = String(e);
   const k = KNOWN[s];
-  const said = k ? dict().errors[k] : s;
+  let said = k ? dict().errors[k] : s;
+  for (const shape of k ? [] : SHAPES) {
+    const parts = shape.like.exec(s)?.slice(1);
+    if (!parts) continue;
+    const words = dict().errors[shape.k];
+    said = words.replace(/{}/g, () => parts.shift() ?? '');
+    if (words.startsWith('{}')) return said; // it begins with a host or a path, written as it is
+    break;
+  }
   return said.charAt(0).toUpperCase() + said.slice(1); // the command line writes them in lower case
 };

@@ -236,3 +236,51 @@ Note under the list, variants:
 - "Lock (⌘L) or restart to make KeyBook forget. Some actions always ask."
 
 Lock screen with the password already given elsewhere: the existing fingerprint screen, plus the link "Use the password" (over "Enter password instead", "Type the password", "Other way to unlock").
+
+## Settings: automatic backups (0.18.0, 2026-12-22)
+
+Request: think about backups in Cloudflare or somewhere else. The owner chose both: a bucket (own R2 or any S3) and a folder, each on its own.
+
+Meanings, picked:
+1. KeyBook makes the copies itself, after changes. This is the news; "Save a backup copy…" stays for a copy by hand.
+2. Two places to choose from, named by what people already have: a drive or a synced folder, a bucket.
+3. Only the recovery key opens a copy. So it is asked once, at the first place: a copy without the key is worth nothing, and the day the Mac is lost is too late to find out.
+4. What to keep outside KeyBook: the recovery key, and for a bucket the sign-in to the storage account. A login that is only in the lost vault cannot open the storage that holds the vault.
+5. Is it working: when the last copy was made, what went wrong, and a sign in the main window after 7 days without one.
+Dropped: the schedule (10 minutes, once an hour, 5 days) and how long copies are kept (README; no choice depends on it), the signature format and the encryption (the note under the section already says "still encrypted, and no key"), "safe", "secure" and "automatic" as praise, a guide to creating a bucket (README; it differs per storage), a percentage (one small file).
+
+Intro, variants:
+- "KeyBook can back up by itself after your changes. Choose where." (chosen: meaning 1, then what to do; shown only while no place is on)
+- "KeyBook can copy the vault by itself after each change." (false: changes are gathered, at most one copy an hour)
+- "Automatic backups"
+- "Back up without thinking about it."
+- "Never lose your vault."
+- "Turn on a place, and KeyBook keeps a fresh copy there."
+- "Your vault, copied after every change."
+- "Choose where KeyBook puts its copies."
+- "KeyBook keeps copies up to date in the places you choose."
+- "A lost Mac should not mean lost passwords."
+- "Set it once. KeyBook makes the copies."
+
+Names of the places, variants: Folder / Folder on this Mac / Drive or folder / Local copy; Cloud bucket / Bucket / S3 storage / Cloud / Object storage. Chosen: "Folder" and "Cloud bucket". "Cloud" alone would also mean Dropbox and iCloud, which go under Folder; "S3 storage" is known to fewer people, so it is in the note with the names of the services.
+
+Why the recovery key is asked, variants:
+- "Only your recovery key opens a backup. Enter it once to make sure you have it." (chosen: the reason, then the action)
+- "Enter your recovery key to turn on backups." (no reason, reads like one more password)
+- "Do you still have your recovery key?"
+- "Without the recovery key a backup is useless. Prove that you have it."
+
+What to keep outside, variants for a bucket:
+- "Keep the recovery key and the sign-in to your storage account (password and 2FA backup codes) outside KeyBook. If you lose this Mac, you need both." (chosen: names the exact things and the moment they are needed; the only line of the form in the main text colour)
+- "Do not keep the Cloudflare password only in KeyBook."
+- "Print the recovery key and the backup codes."
+- "Remember: a login inside the vault cannot open the storage of the vault."
+
+Late backup in the sidebar, variants:
+- "No backup for 12 days" with the name of the place under it (chosen: the fact and which place; a click opens the section)
+- "Backup overdue"; "Backups are not working"; "Last backup: 12 days ago"; "Your backup is 12 days old"; "Check your backup"; "Backup problem"; "Bucket: no copy for 12 days"; "KeyBook could not back up"; "Backup needs attention"
+
+Buttons: "Turn on…" and "Turn off" (over "Enable", "Set up", "Connect", "Add a place"); messages after them: "The first copy is made and checked." and "Turned off. The copies already made stay where they are." The second one answers the question people have after turning it off. "Back up now" is followed by "Everything is backed up."
+"Access key ID" and "Secret access key" stay English in every language: the storages show these words, and people look for them there.
+
+Errors: what is wrong, and what to do where it is not obvious ("The folder … is not there; is the drive connected?"). An answer of the storage keeps the storage's own reason, because its help pages are searched by it.

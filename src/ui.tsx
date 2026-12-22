@@ -1,4 +1,4 @@
-import { For, Show, splitProps, type JSX } from 'solid-js';
+import { For, Show, onMount, splitProps, type JSX } from 'solid-js';
 import * as KButton from '@kobalte/core/button';
 import * as KCheckbox from '@kobalte/core/checkbox';
 import * as KNumber from '@kobalte/core/number-field';
@@ -39,17 +39,19 @@ type InputProps = {
 
 /** One-line text field with an optional label above it. */
 export function Input(p: InputProps) {
+  let field: HTMLInputElement | undefined;
+  onMount(() => { if (p.autofocus) field?.focus(); }); // the attribute alone works only while nothing had the focus yet
   return (
     <KText.Root class={'ui-field ' + (p.class ?? '')} value={p.value} onChange={p.onChange}>
       <Show when={p.label}><KText.Label class="ui-label">{p.label}</KText.Label></Show>
       <div class="ui-row">
         <KText.Input
+          ref={field}
           class="ui-input"
           classList={{ mono: p.mono }}
           type={p.type ?? 'text'}
           placeholder={p.placeholder}
           aria-label={p['aria-label']}
-          autofocus={p.autofocus}
           autocomplete="off"
           spellcheck={false}
           onPaste={(e: ClipboardEvent) => {
@@ -67,12 +69,14 @@ export function Input(p: InputProps) {
 }
 
 /** Multi-line text field that grows with its text. */
-export function TextArea(p: { label: string; value: string; onChange: (v: string) => void; rows?: number; mono?: boolean; class?: string; children?: JSX.Element }) {
+export function TextArea(p: { label: string; value: string; onChange: (v: string) => void; rows?: number; mono?: boolean; autofocus?: boolean; class?: string; children?: JSX.Element }) {
+  let field: HTMLTextAreaElement | undefined;
+  onMount(() => { if (p.autofocus) field?.focus(); });
   return (
     <KText.Root class={'ui-field ' + (p.class ?? '')} value={p.value} onChange={p.onChange}>
       <KText.Label class="ui-label">{p.label}</KText.Label>
       <div class="ui-row ui-row-top">
-        <KText.TextArea class="ui-input ui-textarea" classList={{ mono: p.mono }} rows={p.rows ?? 5} autoResize spellcheck={false} />
+        <KText.TextArea ref={field} class="ui-input ui-textarea" classList={{ mono: p.mono }} rows={p.rows ?? 5} autoResize spellcheck={false} />
         {p.children}
       </div>
     </KText.Root>

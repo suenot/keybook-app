@@ -1,9 +1,11 @@
+use keybook_core::backup::Overview;
 use keybook_core::identity::{self, IdentityStore, SecretString, StoreInfo};
 use keybook_core::policy::Policy;
 use keybook_core::vault::{KeyState, Restored};
 use keybook_core::{auth, export, import, Entry, Vault};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
+use std::time::Duration;
 use tauri::Manager;
 
 mod access;
@@ -162,6 +164,48 @@ async fn set_protection(policy: Policy, password: Option<String>) -> Result<Opti
     })
     .await
     .map_err(err)?
+}
+
+/// Where the automatic backups go and how the last ones went; None where there are none (AppImage).
+#[tauri::command]
+async fn backups() -> Result<Option<Overview>, String> {
+    need_unlock()?;
+    tauri::async_runtime::spawn_blocking(|| access::backups(vault())).await.map_err(err)
+}
+
+/// Turns one place of the backups on or off, and returns what is in force now. The recovery key and
+/// the password only when the window was told that they are needed.
+#[tauri::command]
+async fn set_backup(place: access::Place, recovery: Option<String>, password: Option<String>) -> Result<Option<Overview>, String> {
+    need_unlock()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        access::set_backup(vault(), place, recovery.as_deref(), password.map(SecretString::from))?;
+        Ok(access::backups(vault()))
+    })
+    .await
+    .map_err(err)?
+}
+
+/// Copies the vault to every place now. A copy that failed is in the answer, not an error.
+#[tauri::command]
+async fn back_up_now() -> Result<Option<Overview>, String> {
+    need_unlock()?;
+    tauri::async_runtime::spawn_blocking(|| {
+        access::back_up(vault())?;
+        Ok(access::backups(vault()))
+    })
+    .await
+    .map_err(err)?
+}
+
+/// Makes the due backups while the window is open.
+fn keep_backups() {
+    loop {
+        std::thread::sleep(Duration::from_secs(60));
+        if UNLOCKED.load(Ordering::SeqCst) {
+            access::back_up_if_due(vault());
+        }
+    }
 }
 
 /// Creates the vault. Returns the recovery key, to be shown once.
@@ -354,9 +398,10 @@ fn clear_site_icons(app: tauri::AppHandle) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    std::thread::spawn(keep_backups);
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![vault_status, unlock, unlock_password, protection, set_protection, vault_init, recovery_key, lock, restore_key, restore_vault, backup_vault, backup_name, key_store, move_key, change_key_password, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes, generate_password, generator_spec, site_icon, clear_site_icons])
+        .invoke_handler(tauri::generate_handler![vault_status, unlock, unlock_password, protection, set_protection, backups, set_backup, back_up_now, vault_init, recovery_key, lock, restore_key, restore_vault, backup_vault, backup_name, key_store, move_key, change_key_password, list_entries, save_entry, delete_entry, import_file, export_vault, totp_codes, generate_password, generator_spec, site_icon, clear_site_icons])
         .run(tauri::generate_context!())
         .expect("error while running KeyBook");
 }

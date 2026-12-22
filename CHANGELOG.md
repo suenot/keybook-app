@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-22
+
+### Added
+- Settings, Backup: KeyBook copies the vault by itself after your changes. Turn on a folder (an external drive, Dropbox, iCloud Drive), a bucket (Cloudflare R2, Backblaze B2, Amazon S3 or another S3 storage), or both. The copies stay encrypted and hold no key. The first place asks for your recovery key, because nothing else opens a copy; the first copy is read back and checked before the place is turned on.
+- Each place shows when its last copy was made and what went wrong. After 7 days without a good copy the main window says so.
+- "Back up now" for a copy at once.
+
+### Changed
+- In a narrow space the buttons in Settings move to the next line instead of breaking their text.
+- The first field of a form in Settings is ready for typing when the form opens.
+- keybook-core 0.16.0.
+- Releases: both macOS versions are built in one job, so the Intel files no longer wait for a second machine.
+
 ## [0.17.0] - 2026-12-22
 
 ### Added
