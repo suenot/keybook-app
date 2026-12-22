@@ -164,6 +164,7 @@ const es: Dict = {
   },
   errors: {
     agentSilent: 'Esta ventana está bloqueada, pero el agente de KeyBook no respondió. Puede que otros programas aún tengan acceso.',
+    othersOpen: 'El agente de KeyBook no respondió. Puede que otros programas aún tengan acceso.',
     paused: 'Demasiadas solicitudes rechazadas. KeyBook no volverá a preguntar durante unos minutos.',
     keyMissing: "La clave de la bóveda no está en este Mac.", keyWrong: "La clave de este Mac no abre esta bóveda.", notKey: "Esto no es una clave de recuperación. Empieza por AGE-SECRET-KEY-1.", notThisVault: "Esta clave de recuperación no abre esta bóveda.", notBackup: "Este archivo no es una copia de KeyBook.",
     wrongPassword: 'Contraseña incorrecta.',

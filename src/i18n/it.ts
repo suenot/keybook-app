@@ -164,6 +164,7 @@ const it: Dict = {
   },
   errors: {
     agentSilent: 'Questa finestra è bloccata, ma l’agente KeyBook non ha risposto. Altri programmi potrebbero avere ancora accesso.',
+    othersOpen: 'L’agente KeyBook non ha risposto. Altri programmi potrebbero avere ancora accesso.',
     paused: 'Troppe richieste rifiutate. KeyBook non chiederà più per qualche minuto.',
     keyMissing: "La chiave della cassaforte non è su questo Mac.", keyWrong: "La chiave su questo Mac non apre questa cassaforte.", notKey: "Questa non è una chiave di recupero. Inizia con AGE-SECRET-KEY-1.", notThisVault: "Questa chiave di recupero non apre questa cassaforte.", notBackup: "Questo file non è un backup di KeyBook.",
     wrongPassword: 'Password errata.',

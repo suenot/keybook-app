@@ -63,10 +63,11 @@ export default function App() {
   let savedAt = 0;
   let undoTimer: number | undefined;
 
-  const say = (m: string) => {
-    setToast(m);
+  /** A warning goes on its own line and stays long enough to be read. */
+  const say = (m: string, warning?: string | null) => {
+    setToast(warning ? m + '\n' + errText(warning) : m);
     clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => setToast(''), 3500);
+    toastTimer = window.setTimeout(() => setToast(''), warning ? 12_000 : 3500);
   };
 
   const reload = async () => setEntries(await api.list());
@@ -118,13 +119,13 @@ export default function App() {
   const restoreAccess = async (key: string, password?: string) => {
     setUnlocking(true);
     try {
-      await atLeast(api.restoreKey(key, password ? 'file' : 'keychain', password));
+      const { warning } = await atLeast(api.restoreKey(key, password ? 'file' : 'keychain', password));
       setNeedsPassword(!!password);
       await reload();
       setTrouble('');
       setLockMsg('');
       setLocked(false);
-      say(t().toast.restored);
+      say(t().toast.restored, warning);
       return null;
     } catch (e) {
       return errText(e);
@@ -340,9 +341,10 @@ export default function App() {
   const moveKey = async (to: KeyStore['kind'], password?: string) => {
     setBusy(true);
     try {
-      setKeyStore(await atLeast(api.moveKey(to, password)));
+      const { done, warning } = await atLeast(api.moveKey(to, password));
+      setKeyStore(done);
       setNeedsPassword(to === 'file');
-      say(to === 'file' ? t().toast.keyInFile : t().toast.keyInKeychain);
+      say(to === 'file' ? t().toast.keyInFile : t().toast.keyInKeychain, warning);
       setBusy(false);
       return null;
     } catch (e) {
@@ -356,8 +358,8 @@ export default function App() {
   const changeKeyPassword = async (current: string, next: string) => {
     setBusy(true);
     try {
-      await atLeast(api.changeKeyPassword(current, next));
-      say(t().toast.passwordChanged);
+      const { warning } = await atLeast(api.changeKeyPassword(current, next));
+      say(t().toast.passwordChanged, warning);
       setBusy(false);
       return null;
     } catch (e) {

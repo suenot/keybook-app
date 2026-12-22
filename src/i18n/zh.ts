@@ -164,6 +164,7 @@ const zh: Dict = {
   },
   errors: {
     agentSilent: '此窗口已锁定，但 KeyBook 代理没有响应。其他程序可能仍可访问。',
+    othersOpen: 'KeyBook 代理没有响应。其他程序可能仍可访问。',
     paused: '被拒绝的请求过多，KeyBook 将在几分钟内不再询问。',
     keyMissing: "这台 Mac 上没有保险库的密钥。", keyWrong: "这台 Mac 上的密钥打不开这个保险库。", notKey: "这不是恢复密钥。恢复密钥以 AGE-SECRET-KEY-1 开头。", notThisVault: "这个恢复密钥打不开这个保险库。", notBackup: "这个文件不是 KeyBook 备份。",
     wrongPassword: '密码错误。',

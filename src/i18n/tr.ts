@@ -164,6 +164,7 @@ const tr: Dict = {
   },
   errors: {
     agentSilent: 'Bu pencere kilitli, ancak KeyBook aracısı yanıt vermedi. Diğer programların erişimi sürüyor olabilir.',
+    othersOpen: 'KeyBook aracısı yanıt vermedi. Diğer programların erişimi sürüyor olabilir.',
     paused: 'Çok fazla istek reddedildi. KeyBook birkaç dakika boyunca yeniden sormayacak.',
     keyMissing: "Kasanın anahtarı bu Mac’te yok.", keyWrong: "Bu Mac’teki anahtar bu kasayı açmıyor.", notKey: "Bu bir kurtarma anahtarı değil. AGE-SECRET-KEY-1 ile başlar.", notThisVault: "Bu kurtarma anahtarı bu kasayı açmıyor.", notBackup: "Bu dosya bir KeyBook yedeği değil.",
     wrongPassword: 'Parola yanlış.',

@@ -63,6 +63,8 @@ export interface GenSpec {
 export interface KeyStore { kind: 'keychain' | 'file'; path: string | null; file: string; fixed: boolean; locked: boolean }
 /** A restored vault key: where it went, and old key copies set aside to make room (keybook-core vault::Restored). */
 export interface Restored { store: KeyStore; kept: string[] }
+/** A finished change of the vault key. The warning says that other KeyBook programs could not be locked. */
+export interface KeyChanged<T> { done: T; warning: string | null }
 export interface ImportReport { source: string; rows: number; imported: number; merged_2fa: number; duplicates: number; already_in_vault: number; skipped: number }
 
 export const api = {
@@ -76,7 +78,7 @@ export const api = {
   init: () => invoke<string>('vault_init'),
   recoveryKey: () => invoke<string>('recovery_key'),
   lock: () => invoke<void>('lock'),
-  restoreKey: (key: string, to: KeyStore['kind'], password?: string) => invoke<Restored>('restore_key', { key, to, password: password ?? null }),
+  restoreKey: (key: string, to: KeyStore['kind'], password?: string) => invoke<KeyChanged<Restored>>('restore_key', { key, to, password: password ?? null }),
   restoreVault: (backup: string, key: string, to: KeyStore['kind'], password?: string) =>
     invoke<Restored>('restore_vault', { backup, key, to, password: password ?? null }),
   backupVault: (path: string) => invoke<number>('backup_vault', { path }),
@@ -89,8 +91,8 @@ export const api = {
   generate: (recipe: Recipe) => invoke<Generated>('generate_password', { recipe }),
   generatorSpec: () => invoke<GenSpec>('generator_spec'),
   keyStore: () => invoke<KeyStore>('key_store'),
-  moveKey: (to: KeyStore['kind'], password?: string) => invoke<KeyStore>('move_key', { to, password: password ?? null }),
-  changeKeyPassword: (current: string, next: string) => invoke<void>('change_key_password', { current, next }),
+  moveKey: (to: KeyStore['kind'], password?: string) => invoke<KeyChanged<KeyStore>>('move_key', { to, password: password ?? null }),
+  changeKeyPassword: (current: string, next: string) => invoke<KeyChanged<null>>('change_key_password', { current, next }),
   siteIcon: (host: string) => invoke<string | null>('site_icon', { host }),
   clearSiteIcons: () => invoke<void>('clear_site_icons'),
   totpCodes: (items: { id: string; totp: string }[]) => invoke<OtpCode[]>('totp_codes', { items }),

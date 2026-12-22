@@ -178,11 +178,18 @@ fn key_store() -> Result<StoreInfo, String> {
     vault().key_store().map_err(err)
 }
 
+/// A finished change of the vault key, with a warning when other KeyBook programs could not be locked.
+#[derive(Serialize)]
+struct KeyChanged<T> {
+    done: T,
+    warning: Option<String>,
+}
+
 /// Moves the vault key between the Keychain and a file locked with a password (copy, check, then
 /// remove the old copy). The user types the new password twice for a file, which is the
 /// confirmation; a plain file of 0.10.0 is locked the same way.
 #[tauri::command]
-async fn move_key(to: String, password: Option<String>) -> Result<StoreInfo, String> {
+async fn move_key(to: String, password: Option<String>) -> Result<KeyChanged<StoreInfo>, String> {
     need_unlock()?;
     if IdentityStore::env_fixed() {
         return Err("KEYBOOK_IDENTITY_FILE is set, so the key stays in that file".into());
@@ -194,9 +201,8 @@ async fn move_key(to: String, password: Option<String>) -> Result<StoreInfo, Str
         (IdentityStore::Keychain, _) => None,
     };
     tauri::async_runtime::spawn_blocking(move || {
-        let r = vault().move_key(target, password).map_err(err)?;
-        ask_again();
-        Ok(r)
+        let done = vault().move_key(target, password).map_err(err)?;
+        Ok(KeyChanged { done, warning: access::ask_again(vault()) })
     })
     .await
     .map_err(err)?
@@ -204,13 +210,10 @@ async fn move_key(to: String, password: Option<String>) -> Result<StoreInfo, Str
 
 /// Locks the key file with a new password after checking the current one.
 #[tauri::command]
-async fn change_key_password(current: String, next: String) -> Result<(), String> {
+async fn change_key_password(current: String, next: String) -> Result<KeyChanged<()>, String> {
     need_unlock()?;
     tauri::async_runtime::spawn_blocking(move || match vault().change_password(SecretString::from(current), SecretString::from(next)) {
-        Ok(()) => {
-            ask_again();
-            Ok(())
-        }
+        Ok(done) => Ok(KeyChanged { done, warning: access::ask_again(vault()) }),
         Err(e) if identity::is_wrong_password(&e) => Err("The current password is wrong.".into()),
         Err(e) => Err(err(e)),
     })
@@ -238,23 +241,16 @@ async fn lock() -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(|| access::lock_everywhere(vault())).await.map_err(err)?
 }
 
-/// The key got a new place or a new password: what was confirmed before counts no more.
-fn ask_again() {
-    if let Err(e) = access::lock_everywhere(vault()) {
-        eprintln!("{e}");
-    }
-}
-
 /// Puts the vault key back from the recovery key, for a lost key or a forgotten password. Works
 /// while KeyBook is locked: the recovery key is the proof. Opens the vault on success.
 #[tauri::command]
-async fn restore_key(key: String, to: String, password: Option<String>) -> Result<Restored, String> {
+async fn restore_key(key: String, to: String, password: Option<String>) -> Result<KeyChanged<Restored>, String> {
     let (target, password) = restore_target(&to, password)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let r = vault().restore_key(&key, target, password).map_err(err)?;
-        ask_again();
+        let done = vault().restore_key(&key, target, password).map_err(err)?;
+        let warning = access::ask_again(vault());
         UNLOCKED.store(true, Ordering::SeqCst);
-        Ok(r)
+        Ok(KeyChanged { done, warning })
     })
     .await
     .map_err(err)?

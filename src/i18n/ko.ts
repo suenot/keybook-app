@@ -164,6 +164,7 @@ const ko: Dict = {
   },
   errors: {
     agentSilent: '이 창은 잠겼지만 KeyBook 에이전트가 응답하지 않았습니다. 다른 프로그램은 아직 접근할 수 있습니다.',
+    othersOpen: 'KeyBook 에이전트가 응답하지 않았습니다. 다른 프로그램은 아직 접근할 수 있습니다.',
     paused: '거부된 요청이 너무 많아 KeyBook이 몇 분 동안 다시 묻지 않습니다.',
     keyMissing: "이 Mac에는 보관함 키가 없습니다.", keyWrong: "이 Mac의 키로는 이 보관함을 열 수 없습니다.", notKey: "복구 키가 아닙니다. 복구 키는 AGE-SECRET-KEY-1로 시작합니다.", notThisVault: "이 복구 키로는 이 보관함을 열 수 없습니다.", notBackup: "이 파일은 KeyBook 백업이 아닙니다.",
     wrongPassword: '암호가 틀렸습니다.',

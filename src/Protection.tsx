@@ -74,9 +74,9 @@ export function Protection(p: {
       <Show when={p.policy.mode === 'custom'}>
         <div class="ask-own">
           <Show when={p.password}>
-            <Select label={t().protect.password} options={periods()} value={p.policy.password} onChange={(v) => v !== p.policy.password && void change({ ...p.policy, password: v as Period })} />
+            <Select label={t().protect.password} options={periods()} value={p.policy.password} disabled={off()} onChange={(v) => v !== p.policy.password && void change({ ...p.policy, password: v as Period })} />
           </Show>
-          <Select label={t().protect.fingerprint} options={periods()} value={p.policy.fingerprint} onChange={(v) => v !== p.policy.fingerprint && void change({ ...p.policy, fingerprint: v as Period })} />
+          <Select label={t().protect.fingerprint} options={periods()} value={p.policy.fingerprint} disabled={off()} onChange={(v) => v !== p.policy.fingerprint && void change({ ...p.policy, fingerprint: v as Period })} />
         </div>
       </Show>
       <Show when={waiting()}>

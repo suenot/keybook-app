@@ -164,6 +164,7 @@ const en = {
   },
   errors: {
     agentSilent: 'This window is locked, but the KeyBook agent did not answer. Other programs may still have access.',
+    othersOpen: 'The KeyBook agent did not answer. Other programs may still have access.',
     paused: 'too many refused requests, KeyBook does not ask again for a few minutes',
     keyMissing: "The vault key is not on this Mac.", keyWrong: "The key on this Mac does not open this vault.", notKey: "This is not a recovery key. It starts with AGE-SECRET-KEY-1.", notThisVault: "This recovery key does not open this vault.", notBackup: "This file is not a KeyBook backup.",
     wrongPassword: 'Wrong password.',

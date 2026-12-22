@@ -55,7 +55,7 @@ A public key can lock but cannot open, so saving never needs the secret key. The
 - A new vault starts in Balanced. A vault from an earlier version stays in Manual until you choose.
 - The 24 hours run from the moment you confirm; use does not extend them. A restart or Lock (⌘L) ends them at once, in every program.
 - In Auto a confirmed secret goes to the same program without a question until its time ends. All Claude Code sessions, and the commands they run, count as one program; your terminal is another one.
-- Export, the recovery key and a switch to a mode that asks less often need the fingerprint in every mode.
+- Export, the recovery key and a switch to a mode that asks less often need the fingerprint in every mode. On a computer without a fingerprint sensor your password confirms the switch.
 - The AppImage has no modes: it asks as in Manual.
 
 The app, the `keybook` command and the MCP servers share one background process, `keybook agent`. It keeps the opened key and the confirmations in memory only. Details: [keybook-core](https://github.com/suenot/keybook-core).

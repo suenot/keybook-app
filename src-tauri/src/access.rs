@@ -15,6 +15,7 @@ use keybook_core::{auth, Vault};
 const NEEDS_PASSWORD: &str = "KeyBook needs your password";
 const WRONG_PASSWORD: &str = "Wrong password.";
 const AGENT_SILENT: &str = "This window is locked, but the KeyBook agent did not answer. Other programs may still have access.";
+const OTHERS_OPEN: &str = "The KeyBook agent did not answer. Other programs may still have access.";
 
 /// An AppImage is mounted only while its window runs, so an agent started from it would lose its own
 /// program file when the window closes.
@@ -79,6 +80,12 @@ pub fn with_password(v: &Vault, password: SecretString) -> Result<(), String> {
 /// Makes the agent forget the key and every confirmation, so every program asks again.
 pub fn lock_everywhere(v: &Vault) -> Result<(), String> {
     agent::lock_running(v).map(drop).map_err(|_| AGENT_SILENT.into())
+}
+
+/// The same after the key got a new place or a new password: what was confirmed before counts no
+/// more. The change is done either way, so an agent that did not answer is a warning, not an error.
+pub fn ask_again(v: &Vault) -> Option<String> {
+    agent::lock_running(v).err().map(|_| OTHERS_OPEN.into())
 }
 
 /// The protection mode of an open vault. None where no agent can keep it.
@@ -203,6 +210,9 @@ mod tests {
         assert_eq!(protection(&third).unwrap(), Some(Policy::AUTO));
         with_finger(&window()).unwrap();
 
+        assert_eq!(ask_again(&third), None);
+        assert!(!open_in_agent(&window()));
+        with_password(&window(), password(PASSWORD)).unwrap();
         lock_everywhere(&third).unwrap();
         assert!(!open_in_agent(&window()));
         assert_eq!(with_finger(&window()), needs);

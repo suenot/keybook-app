@@ -164,6 +164,7 @@ const de: Dict = {
   },
   errors: {
     agentSilent: 'Dieses Fenster ist gesperrt, aber der KeyBook-Agent hat nicht geantwortet. Andere Programme haben vielleicht noch Zugriff.',
+    othersOpen: 'Der KeyBook-Agent hat nicht geantwortet. Andere Programme haben vielleicht noch Zugriff.',
     paused: 'Zu viele abgelehnte Anfragen. KeyBook fragt ein paar Minuten lang nicht mehr.',
     keyMissing: "Auf diesem Mac liegt kein Schlüssel für den Tresor.", keyWrong: "Der Schlüssel auf diesem Mac öffnet diesen Tresor nicht.", notKey: "Das ist kein Wiederherstellungsschlüssel. Er beginnt mit AGE-SECRET-KEY-1.", notThisVault: "Dieser Wiederherstellungsschlüssel öffnet diesen Tresor nicht.", notBackup: "Diese Datei ist keine KeyBook-Sicherung.",
     wrongPassword: 'Falsches Passwort.',

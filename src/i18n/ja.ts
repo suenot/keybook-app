@@ -164,6 +164,7 @@ const ja: Dict = {
   },
   errors: {
     agentSilent: 'このウインドウはロックされましたが、KeyBookエージェントが応答しませんでした。ほかのプログラムはまだアクセスできる可能性があります。',
+    othersOpen: 'KeyBookエージェントが応答しませんでした。ほかのプログラムはまだアクセスできる可能性があります。',
     paused: '拒否が続いたため、KeyBookは数分間確認を表示しません。',
     keyMissing: "このMacにはボルトの鍵がありません。", keyWrong: "このMacの鍵ではこのボルトを開けません。", notKey: "これはリカバリーキーではありません。リカバリーキーはAGE-SECRET-KEY-1で始まります。", notThisVault: "このリカバリーキーではこのボルトを開けません。", notBackup: "このファイルはKeyBookのバックアップではありません。",
     wrongPassword: 'パスワードが違います。',

@@ -87,7 +87,7 @@ const OptionIcon = (p: { src?: string }) => (
 );
 
 /** Drop-down choice of one option. */
-export function Select(p: { label: string; options: Option[]; value: string; onChange: (v: string) => void }) {
+export function Select(p: { label: string; options: Option[]; value: string; onChange: (v: string) => void; disabled?: boolean }) {
   const current = () => p.options.find((o) => o.value === p.value) ?? null;
   return (
     <KSelect.Root<Option>
@@ -97,6 +97,7 @@ export function Select(p: { label: string; options: Option[]; value: string; onC
       optionTextValue="label"
       value={current()}
       onChange={(o) => o && p.onChange(o.value)}
+      disabled={p.disabled}
       disallowEmptySelection
       gutter={4}
       sameWidth
