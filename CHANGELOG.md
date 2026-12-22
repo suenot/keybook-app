@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- A new release becomes the latest one only when all its files are built. Until then the download link keeps pointing to the version before it, not to a page without the Mac app.
+
 ## [0.18.0] - 2026-12-22
 
 ### Added
