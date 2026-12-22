@@ -1,6 +1,7 @@
 name: Release
 
 # Push a tag vX.Y.Z: builds the app for macOS (Apple Silicon and Intel) and Linux and attaches the files to the GitHub release.
+# The release stays a pre-release until every file is there, so "latest" (the link on the site) never points to a half-empty one.
 # Run it by hand (Actions, Run workflow): same builds, kept as workflow artifacts, nothing is published.
 on:
   push:
@@ -32,7 +33,7 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "KeyBook $VER" --notes-file notes.md
           else
-            gh release create "$TAG" --title "KeyBook $VER" --notes-file notes.md --verify-tag
+            gh release create "$TAG" --title "KeyBook $VER" --notes-file notes.md --verify-tag --prerelease
           fi
 
   build:
@@ -131,3 +132,7 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
           gh release upload "$TAG" SHA256SUMS.txt --clobber --repo "${{ github.repository }}"
+      - name: All files are there, make it the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "${{ github.ref_name }}" --prerelease=false --latest --repo "${{ github.repository }}"
